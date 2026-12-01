@@ -19,6 +19,10 @@ RSpec.describe Admin::ReportsController, type: :request do
     it "should be successful" do
       expect(response).to have_http_status(:success)
     end
+
+    it "links to the cleanse exclusion list" do
+      expect(response.body).to include(cleanse_exclusions_admin_reports_path)
+    end
   end
 
   describe "GET #by_programme" do
@@ -28,6 +32,34 @@ RSpec.describe Admin::ReportsController, type: :request do
 
     it "should be successful" do
       expect(response).to have_http_status(:success)
+    end
+  end
+
+  describe "GET #cleanse_exclusions" do
+    let!(:enrolment) { create(:user_programme_enrolment) }
+
+    let(:download_link) { Nokogiri::HTML(response.body).at_css("a#cleanse-exclusions-download") }
+    let(:csv) { Base64.strict_decode64(download_link["href"].split(",", 2).last) }
+
+    before do
+      freeze_time
+      get cleanse_exclusions_admin_reports_path
+    end
+
+    it "shows the summary" do
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("rows_in_file: 1")
+    end
+
+    it "embeds the CSV the summary describes, with the dated file name" do
+      expect(download_link["download"]).to eq("tc_certificate_users_#{Time.current.utc.strftime("%Y%m%d")}.csv")
+      expect(download_link["href"]).to start_with("data:text/csv;charset=utf-8;base64,")
+      expect(csv).to eq("dynamicsId\n#{enrolment.user.stem_achiever_contact_no}\n")
+    end
+
+    it "swaps the download link to a Blob URL, without downloading automatically" do
+      expect(response.body).to include("URL.createObjectURL")
+      expect(response.body).not_to include(".click()")
     end
   end
 
