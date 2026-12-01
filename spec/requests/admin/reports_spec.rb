@@ -31,6 +31,30 @@ RSpec.describe Admin::ReportsController, type: :request do
     end
   end
 
+  describe "GET #cleanse_exclusions" do
+    let!(:enrolment) { create(:user_programme_enrolment) }
+
+    before { freeze_time }
+
+    it "shows the summary with a link to download the CSV" do
+      get cleanse_exclusions_admin_reports_path
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include("rows_in_file: 1")
+      expect(response.body).to include(cleanse_exclusions_admin_reports_path(format: :csv))
+    end
+
+    it "downloads the certificate user list as a CSV" do
+      get cleanse_exclusions_admin_reports_path(format: :csv)
+
+      expect(response).to have_http_status(:success)
+      expect(response.media_type).to eq("text/csv")
+      expect(response.headers["Content-Disposition"])
+        .to include("attachment", "tc_certificate_users_#{Time.current.utc.strftime("%Y%m%d")}.csv")
+      expect(response.body).to eq("dynamicsId\n#{enrolment.user.stem_achiever_contact_no}\n")
+    end
+  end
+
   describe "POST #report_results" do
     let(:query_mock) {
       mock = instance_double(Programmes::ProgressQuery)

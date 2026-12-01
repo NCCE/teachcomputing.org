@@ -27,6 +27,20 @@ module Admin
       end
     end
 
+    # D365 contact IDs of users with certificate activity, for the STEM Learning
+    # cleanse team to remove from their anonymise list before each run.
+    # The HTML page shows the summary to check the file against, and links to
+    # the CSV, which runs only the one query for the contact IDs.
+    def cleanse_exclusions
+      respond_to do |format|
+        format.html { @summary = Cleanse::CertificateUserList.summary }
+        format.csv do
+          result = Cleanse::CertificateUserList.call
+          send_data result.to_csv, filename: result.file_name, type: "text/csv"
+        end
+      end
+    end
+
     private
 
     def query_params

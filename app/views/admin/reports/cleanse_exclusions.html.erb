@@ -1,0 +1,15 @@
+<header class="main-content__header">
+  <h1 class="main-content__page-title">
+    Cleanse exclusion list
+  </h1>
+  <%= link_to "Back", admin_reports_path, class: "button" %>
+</header>
+
+<section class="main-content__body">
+  <pre><%= @summary.map { |key, value| "#{key}: #{value}" }.join("\n") %></pre>
+
+  <%= link_to "Download CSV",
+        cleanse_exclusions_admin_reports_path(format: :csv),
+        class: "button",
+        data: {turbolinks: false} %>
+</section>
