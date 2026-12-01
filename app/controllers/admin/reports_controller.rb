@@ -27,7 +27,7 @@ module Admin
       end
     end
 
-    # Shows the summary and auto-downloads the CSV built with it.
+    # Shows the summary, with a button to download the CSV built with it.
     def cleanse_exclusions
       @result = Cleanse::CertificateUserList.call
     end

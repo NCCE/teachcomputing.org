@@ -9,15 +9,22 @@
   <pre><%= @result.summary.map { |key, value| "#{key}: #{value}" }.join("\n") %></pre>
 
   <%# Embedded so the file always matches the summary above. %>
-  <%= link_to "Download CSV again",
+  <%= link_to "Download CSV",
         "data:text/csv;charset=utf-8;base64,#{Base64.strict_encode64(@result.to_csv)}",
         download: @result.file_name,
         id: "cleanse-exclusions-download",
         class: "button" %>
 
+  <%# Chrome can't download data: URLs over 2 MB, so swap to a Blob URL. %>
   <% content_for :javascript do %>
     <%= javascript_tag nonce: true do %>
-      document.getElementById("cleanse-exclusions-download").click();
+      (function () {
+        var link = document.getElementById("cleanse-exclusions-download");
+        if (!link || link.href.indexOf("data:") !== 0) return;
+
+        var csv = atob(link.href.split(",", 2)[1]);
+        link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+      })();
     <% end %>
   <% end %>
 </section>

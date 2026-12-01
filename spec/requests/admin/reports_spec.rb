@@ -20,7 +20,7 @@ RSpec.describe Admin::ReportsController, type: :request do
       expect(response).to have_http_status(:success)
     end
 
-    it "links to the cleanse exclusion list download" do
+    it "links to the cleanse exclusion list" do
       expect(response.body).to include(cleanse_exclusions_admin_reports_path)
     end
   end
@@ -57,8 +57,9 @@ RSpec.describe Admin::ReportsController, type: :request do
       expect(csv).to eq("dynamicsId\n#{enrolment.user.stem_achiever_contact_no}\n")
     end
 
-    it "clicks the download link when the page loads" do
-      expect(response.body).to include('document.getElementById("cleanse-exclusions-download").click()')
+    it "swaps the download link to a Blob URL, without downloading automatically" do
+      expect(response.body).to include("URL.createObjectURL")
+      expect(response.body).not_to include(".click()")
     end
   end
 
