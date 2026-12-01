@@ -19,6 +19,9 @@
   <p>
     D365 contact IDs of users with certificate activity, to protect them from the scheduled cleanse.
   </p>
-  <%= link_to "Cleanse exclusion list", cleanse_exclusions_admin_reports_path %>
+  <%= link_to "Download cleanse exclusion list (CSV)",
+        cleanse_exclusions_admin_reports_path,
+        class: "button",
+        data: {turbolinks: false} %>
 
 </section>

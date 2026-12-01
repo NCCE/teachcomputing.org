@@ -6,10 +6,18 @@
 </header>
 
 <section class="main-content__body">
-  <pre><%= @summary.map { |key, value| "#{key}: #{value}" }.join("\n") %></pre>
+  <pre><%= @result.summary.map { |key, value| "#{key}: #{value}" }.join("\n") %></pre>
 
-  <%= link_to "Download CSV",
-        cleanse_exclusions_admin_reports_path(format: :csv),
-        class: "button",
-        data: {turbolinks: false} %>
+  <%# Embedded so the file always matches the summary above. %>
+  <%= link_to "Download CSV again",
+        "data:text/csv;charset=utf-8;base64,#{Base64.strict_encode64(@result.to_csv)}",
+        download: @result.file_name,
+        id: "cleanse-exclusions-download",
+        class: "button" %>
+
+  <% content_for :javascript do %>
+    <%= javascript_tag nonce: true do %>
+      document.getElementById("cleanse-exclusions-download").click();
+    <% end %>
+  <% end %>
 </section>

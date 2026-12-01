@@ -19,6 +19,10 @@ RSpec.describe Admin::ReportsController, type: :request do
     it "should be successful" do
       expect(response).to have_http_status(:success)
     end
+
+    it "links to the cleanse exclusion list download" do
+      expect(response.body).to include(cleanse_exclusions_admin_reports_path)
+    end
   end
 
   describe "GET #by_programme" do
@@ -34,24 +38,27 @@ RSpec.describe Admin::ReportsController, type: :request do
   describe "GET #cleanse_exclusions" do
     let!(:enrolment) { create(:user_programme_enrolment) }
 
-    before { freeze_time }
+    let(:download_link) { Nokogiri::HTML(response.body).at_css("a#cleanse-exclusions-download") }
+    let(:csv) { Base64.strict_decode64(download_link["href"].split(",", 2).last) }
 
-    it "shows the summary with a link to download the CSV" do
+    before do
+      freeze_time
       get cleanse_exclusions_admin_reports_path
-
-      expect(response).to have_http_status(:success)
-      expect(response.body).to include("rows_in_file: 1")
-      expect(response.body).to include(cleanse_exclusions_admin_reports_path(format: :csv))
     end
 
-    it "downloads the certificate user list as a CSV" do
-      get cleanse_exclusions_admin_reports_path(format: :csv)
-
+    it "shows the summary" do
       expect(response).to have_http_status(:success)
-      expect(response.media_type).to eq("text/csv")
-      expect(response.headers["Content-Disposition"])
-        .to include("attachment", "tc_certificate_users_#{Time.current.utc.strftime("%Y%m%d")}.csv")
-      expect(response.body).to eq("dynamicsId\n#{enrolment.user.stem_achiever_contact_no}\n")
+      expect(response.body).to include("rows_in_file: 1")
+    end
+
+    it "embeds the CSV the summary describes, with the dated file name" do
+      expect(download_link["download"]).to eq("tc_certificate_users_#{Time.current.utc.strftime("%Y%m%d")}.csv")
+      expect(download_link["href"]).to start_with("data:text/csv;charset=utf-8;base64,")
+      expect(csv).to eq("dynamicsId\n#{enrolment.user.stem_achiever_contact_no}\n")
+    end
+
+    it "clicks the download link when the page loads" do
+      expect(response.body).to include('document.getElementById("cleanse-exclusions-download").click()')
     end
   end
 

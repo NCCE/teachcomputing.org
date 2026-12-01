@@ -11,7 +11,7 @@ RSpec.describe Cleanse::CertificateUserList do
 
   let(:now) { Time.utc(2026, 12, 1, 9, 30) }
   let(:result) { described_class.call(now:) }
-  let(:summary) { described_class.summary(now:) }
+  let(:summary) { result.summary }
 
   let!(:enrolled_user) { enrolment_in_state(:enrolled).user }
   let!(:pending_user) { enrolment_in_state(:pending).user }
@@ -87,7 +87,7 @@ RSpec.describe Cleanse::CertificateUserList do
     end
   end
 
-  describe ".summary" do
+  describe "#summary" do
     it "gives the extract time and the counts from spec section 4.3, and nothing else" do
       expect(summary).to eq(
         extracted_at: "2026-12-01T09:30:00Z",
@@ -99,12 +99,6 @@ RSpec.describe Cleanse::CertificateUserList do
 
     it "has a rows_in_file count that matches the rows in the CSV" do
       expect(summary[:rows_in_file]).to eq(result.to_csv.lines.size - 1)
-    end
-
-    it "runs while preventing writes" do
-      expect(ActiveRecord::Base).to receive(:while_preventing_writes).and_call_original
-
-      summary
     end
   end
 end
