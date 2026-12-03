@@ -157,6 +157,14 @@ RSpec.describe CmsMailer, type: :mailer do
     end
   end
 
+  describe "with a forgotten user" do
+    it "does not send an email" do
+      user.update_column(:forgotten, true)
+      expect { described_class.with(user_id: user.id, template_slug: slug).send_template.deliver_now }
+        .not_to change { ActionMailer::Base.deliveries.count }
+    end
+  end
+
   describe "with missing template" do
     let(:missing_slug) { "missing_template_slug" }
 
