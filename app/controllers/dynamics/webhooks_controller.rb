@@ -7,9 +7,17 @@ module Dynamics
       stem_achiever_contact_no = params[:stem_achiever_contact_no]&.downcase
       user = User.find_by(stem_achiever_contact_no:)
 
-      Sentry.capture_message("Dynamics webhook failed as no user found with contact_no: #{stem_achiever_contact_no || "nil"}") unless user
+      unless user
+        Sentry.capture_message("Dynamics webhook failed as no user found with contact_no: #{stem_achiever_contact_no || "nil"}")
+        return head :ok
+      end
 
-      Achiever::FetchUsersCompletedCoursesFromAchieverJob.perform_later(user) if user
+      if user.forgotten?
+        Rails.logger.info "[Dynamics::WebhooksController] Skipped sync for forgotten user #{user.id}"
+        return head :ok
+      end
+
+      Achiever::FetchUsersCompletedCoursesFromAchieverJob.perform_later(user)
 
       head :ok
     end
