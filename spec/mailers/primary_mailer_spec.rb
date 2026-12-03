@@ -10,6 +10,24 @@ RSpec.describe PrimaryMailer, type: :mailer do
   let(:enrolled_subject) { "Welcome to Teach primary computing" }
   let(:inactive_prompt_subject) { "Kick-start your development and achieve a national qualification" }
 
+  describe "forgotten users" do
+    include ActiveJob::TestHelper
+
+    it "does not send to a forgotten user" do
+      user.update_column(:forgotten, true)
+      expect { enrolled_mail.deliver_now }
+        .not_to change { ActionMailer::Base.deliveries.count }
+    end
+
+    it "does not send an email queued before the user was forgotten" do
+      PrimaryMailer.with(user:, programme:).enrolled.deliver_later
+      user.update_column(:forgotten, true)
+
+      expect { perform_enqueued_jobs }
+        .not_to change { ActionMailer::Base.deliveries.count }
+    end
+  end
+
   describe "enrolled certificate email" do
     it "renders the headers" do
       expect(enrolled_mail.subject).to include(enrolled_subject)
