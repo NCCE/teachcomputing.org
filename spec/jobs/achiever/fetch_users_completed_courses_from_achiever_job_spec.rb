@@ -23,6 +23,23 @@ RSpec.describe Achiever::FetchUsersCompletedCoursesFromAchieverJob, type: :job d
 
   describe "#perform" do
     include ActiveJob::TestHelper
+
+    context "when the user is forgotten" do
+      before do
+        user.update_column(:forgotten, true)
+        allow(Achiever::Course::Delegate).to receive(:find_by_achiever_contact_number)
+      end
+
+      it "does not fetch courses from Achiever" do
+        perform_job
+        expect(Achiever::Course::Delegate).not_to have_received(:find_by_achiever_contact_number)
+      end
+
+      it "does not create achievements or queue jobs" do
+        expect { perform_job }.not_to change(Achievement, :count)
+        expect(CertificatePendingTransitionJob).not_to have_been_enqueued
+      end
+    end
     context "when a matching activity exists" do
       before do
         programme = create(:primary_certificate)
