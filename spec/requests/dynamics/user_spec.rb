@@ -23,6 +23,21 @@ RSpec.describe Dynamics::WebhooksController do
       end
     end
 
+    context "when the user is forgotten" do
+      before { user.update_column(:forgotten, true) }
+
+      it "does not queue Achiever::FetchUsersCompletedCoursesFromAchieverJob job" do
+        expect do
+          post "/dynamics/webhook", params: body, headers: token_headers
+        end.not_to have_enqueued_job(Achiever::FetchUsersCompletedCoursesFromAchieverJob)
+      end
+
+      it "returns 200 response" do
+        post "/dynamics/webhook", params: body, headers: token_headers
+        expect(response).to have_http_status(:ok)
+      end
+    end
+
     context "with an invalid bearer token" do
       it "raises an error" do
         post "/dynamics/webhook", params: body, headers: nil
