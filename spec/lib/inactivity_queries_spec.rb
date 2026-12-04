@@ -44,6 +44,10 @@ RSpec.describe InactivityQueries do
       none_completed = create(:user, first_name: "G")
       create(:user_programme_enrolment, user: none_completed, programme: cs_accelerator, created_at: 2.months.ago)
 
+      # Should not have one sent
+      forgotten = create(:user, first_name: "H", forgotten: true)
+      create(:user_programme_enrolment, user: forgotten, programme: cs_accelerator, created_at: 2.months.ago)
+
       expect(InactivityQueries.no_activities_completed(cs_accelerator)).to match_array [none_completed, others_still_enrolled_completed]
     end
   end
@@ -91,6 +95,11 @@ RSpec.describe InactivityQueries do
       create(:user_programme_enrolment, user: user_community_only, programme: primary_certificate, created_at: 1.day.ago)
       create(:completed_achievement, activity: activity2_1, updated_at: 4.months.ago, user: user_community_only)
       create(:completed_achievement, activity: activity2_2, updated_at: 4.months.ago, user: user_community_only)
+
+      # Forgotten user who has completed only CPDs
+      user_forgotten = create(:user, forgotten: true)
+      create(:user_programme_enrolment, user: user_forgotten, programme: primary_certificate, created_at: 1.day.ago)
+      create(:completed_achievement, activity: activity1_1, updated_at: 4.months.ago, user: user_forgotten)
 
       expect(InactivityQueries.completed_cpds_but_no_community_activities(primary_certificate)).to match_array [user, user_multiple]
     end
@@ -176,7 +185,50 @@ RSpec.describe InactivityQueries do
       create(:user_programme_enrolment, user: pag3_new_user, programme: i_belong, created_at: 1.day.ago)
       create(:completed_achievement, activity: activity3_1, updated_at: 1.day.ago, user: pag3_new_user)
 
+      # Forgotten user who has completed pag1
+      pag1_forgotten_user = create(:user, forgotten: true)
+      create(:user_programme_enrolment, user: pag1_forgotten_user, programme: i_belong, created_at: 1.day.ago)
+      create(:completed_achievement, activity: activity1_1, updated_at: 2.months.ago, user: pag1_forgotten_user)
+
       expect(InactivityQueries.i_belong_only_one_section_completed).to match_array [pag1_user, pag2_user, pag3_user]
+    end
+  end
+
+  describe "I Belong 'completed all but one section' queries" do
+    let(:i_belong) { create(:i_belong) }
+    let(:objective_activities) do
+      [[2, 1, 1], [3, 3, 3], [4, 1, 1]].map do |sort_key, required, count|
+        pag = create(:programme_activity_grouping, programme: i_belong, required_for_completion: required, sort_key:)
+        Array.new(count) do
+          create(:activity).tap { create(:programme_activity, activity: _1, programme_activity_grouping: pag) }
+        end
+      end
+    end
+
+    def complete_all_but(objective_index, user)
+      create(:user_programme_enrolment, user:, programme: i_belong, created_at: 1.day.ago)
+      objective_activities.each_with_index do |activities, index|
+        next if index == objective_index
+
+        activities.each { create(:completed_achievement, activity: _1, updated_at: 2.months.ago, user:) }
+      end
+    end
+
+    {
+      0 => :i_belong_completed_appart_from_understand_factors,
+      1 => :i_belong_completed_appart_from_access_resources,
+      2 => :i_belong_completed_appart_from_increase_engagement
+    }.each do |objective_index, query|
+      describe ".#{query}" do
+        it "returns users who have completed every other section, excluding forgotten users" do
+          user = create(:user)
+          complete_all_but(objective_index, user)
+          forgotten_user = create(:user, forgotten: true)
+          complete_all_but(objective_index, forgotten_user)
+
+          expect(InactivityQueries.public_send(query)).to contain_exactly(user)
+        end
+      end
     end
   end
 end
