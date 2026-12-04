@@ -5,12 +5,43 @@ class TestMailer < ApplicationMailer
     mail(to: user, subject: "Test Email", record_sent_mail: record_sent, mailer_type: "test",
       body: "Test")
   end
+
+  def test_email_to_address(user:)
+    @user = user
+    mail(to: user.email, subject: "Test Email", body: "Test")
+  end
 end
 
 RSpec.describe ApplicationMailer do
   let!(:user) { create(:user, email: "test@example.com") }
 
   describe ".mail" do
+    context "when the user is forgotten" do
+      before { user.update_column(:forgotten, true) }
+
+      it "does not send an email" do
+        expect { TestMailer.test_email(record_sent: true, user:).deliver_now }
+          .not_to change { ActionMailer::Base.deliveries.count }
+      end
+
+      it "does not record email being sent" do
+        expect { TestMailer.test_email(record_sent: true, user:).deliver_now }
+          .not_to change(SentEmail, :count)
+      end
+
+      it "does not send when to: is an address and @user is set" do
+        expect { TestMailer.test_email_to_address(user:).deliver_now }
+          .not_to change { ActionMailer::Base.deliveries.count }
+      end
+    end
+
+    context "when to: is an address and @user is set" do
+      it "sends an email to a user who isn't forgotten" do
+        expect { TestMailer.test_email_to_address(user:).deliver_now }
+          .to change { ActionMailer::Base.deliveries.count }.by(1)
+      end
+    end
+
     context "when record_sent_email is false" do
       it "does not record email being sent" do
         expect { TestMailer.test_email(user:).deliver_now }

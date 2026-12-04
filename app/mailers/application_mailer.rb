@@ -4,7 +4,12 @@ class ApplicationMailer < ActionMailer::Base
   default from: '"Teach Computing" <noreply@teachcomputing.org>'
   layout "mailer"
 
+  # Mailers must pass a User as `to:` or set @user before calling `mail`,
+  # so that forgotten (anonymised) users are never emailed.
   def mail(**args)
+    recipient = args[:to].is_a?(User) ? args[:to] : @user
+    return if recipient&.forgotten?
+
     should_send = record_sent_mail(
       to: args[:to],
       record_sent_mail: args[:record_sent_mail],
