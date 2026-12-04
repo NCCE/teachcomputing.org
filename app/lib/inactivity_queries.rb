@@ -30,7 +30,7 @@ module InactivityQueries
       user_programme_enrolments: UserProgrammeEnrolment
         .where(programme: certificate, created_at: ..1.month.ago)
         .where('(SELECT COUNT(*) FROM "achievements" INNER JOIN "activities" ON "activities"."id" = "achievements"."activity_id" INNER JOIN "programme_activities" ON "programme_activities"."activity_id" = "activities"."id" WHERE "programme_activities"."programme_id" = :programme_id AND "achievements"."user_id" = "user_programme_enrolments"."user_id") = 0', programme_id: certificate.id)
-    ).where.not(id: users_already_sent)
+    ).where(forgotten: false).where.not(id: users_already_sent)
   end
 
   def self.i_belong_only_one_section_completed
@@ -53,7 +53,7 @@ module InactivityQueries
       .joins(user: :user_programme_enrolments)
       .where.not(user: users_already_sent)
       .where(
-        user: {user_programme_enrolments: UserProgrammeEnrolment.where(programme: i_belong).in_state(:enrolled)},
+        user: {forgotten: false, user_programme_enrolments: UserProgrammeEnrolment.where(programme: i_belong).in_state(:enrolled)},
         activity: objective_1 + objective_2 + objective_3
       )
       .group(:user_id)
@@ -76,7 +76,7 @@ module InactivityQueries
       .joins(user: :user_programme_enrolments)
       .where.not(user: users_already_sent)
       .where(
-        user: {user_programme_enrolments: UserProgrammeEnrolment.where(programme: i_belong).in_state(:enrolled)},
+        user: {forgotten: false, user_programme_enrolments: UserProgrammeEnrolment.where(programme: i_belong).in_state(:enrolled)},
         activity: objective_1 + objective_2 + objective_3
       )
       .group(:user_id)
@@ -99,7 +99,7 @@ module InactivityQueries
       .joins(user: :user_programme_enrolments)
       .where.not(user: users_already_sent)
       .where(
-        user: {user_programme_enrolments: UserProgrammeEnrolment.where(programme: i_belong).in_state(:enrolled)},
+        user: {forgotten: false, user_programme_enrolments: UserProgrammeEnrolment.where(programme: i_belong).in_state(:enrolled)},
         activity: objective_1 + objective_2 + objective_3
       )
       .group(:user_id)
@@ -122,7 +122,7 @@ module InactivityQueries
       .joins(user: :user_programme_enrolments)
       .where.not(user: users_already_sent)
       .where(
-        user: {user_programme_enrolments: UserProgrammeEnrolment.where(programme: i_belong).in_state(:enrolled)},
+        user: {forgotten: false, user_programme_enrolments: UserProgrammeEnrolment.where(programme: i_belong).in_state(:enrolled)},
         activity: objective_1 + objective_2 + objective_3
       )
       .group(:user_id)
@@ -144,7 +144,7 @@ module InactivityQueries
       .joins(user: :user_programme_enrolments)
       .where.not(user: users_already_sent)
       .where(
-        user: {user_programme_enrolments: UserProgrammeEnrolment.where(programme: certificate).in_state(:enrolled)},
+        user: {forgotten: false, user_programme_enrolments: UserProgrammeEnrolment.where(programme: certificate).in_state(:enrolled)},
         activity: cpd_activities + community_activities
       )
       .group(:user_id)
