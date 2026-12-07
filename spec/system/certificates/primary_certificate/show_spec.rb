@@ -47,6 +47,7 @@ RSpec.describe("Primary certificate page") do
       find("a").click
     end
 
+    expect(page).to have_xpath("//h2[normalize-space()='Complete at least one activity']")
     expect(page).to_not have_css(".primary-dashboard-community-activity__activity-details")
   end
 
