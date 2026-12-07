@@ -92,14 +92,6 @@ RSpec.describe("Courses page", type: :system) do
         expect(page).to have_css(".ncce-courses__filter-form-toggle-applied", text: "1 filter applied")
       end
 
-      it "shows the expected number of results" do
-        expect(page).to have_css(".ncce-courses__count", text: "Showing 22 results")
-      end
-
-      it "shows the expected number of filters" do
-        expect(page).to have_css(".ncce-courses__filter-form-toggle-applied", text: "1 filter applied")
-      end
-
       it "increases the filter count when another filter is clicked" do
         check("course_length_2", visible: false)
         expect(page).to have_checked_field("course_length_1", visible: false)
