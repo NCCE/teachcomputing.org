@@ -11,6 +11,14 @@ RSpec.describe AuthenticationHelper, type: :helper do
       expect(session[:user_id]).to eq(user.id)
     end
 
+    it "returns the signed-in user when forgotten is NULL" do
+      user.update_column(:forgotten, nil)
+      session[:user_id] = user.id
+
+      expect(helper.current_user).to eq(user)
+      expect(session[:user_id]).to eq(user.id)
+    end
+
     it "returns nil when no one is signed in" do
       expect(helper.current_user).to be_nil
     end
