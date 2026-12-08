@@ -264,6 +264,13 @@ RSpec.describe Achiever::Course::Template do
                .formatted_duration)
         .to eq ""
     end
+
+    it "is empty when the duration unit is not in the option set" do
+      template = described_class.maybe_find_by_activity_code("cp428")
+      template.duration_unit = "999999"
+
+      expect(template.formatted_duration).to eq ""
+    end
   end
 
   describe "#with_occurrences" do
