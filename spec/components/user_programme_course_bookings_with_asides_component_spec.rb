@@ -144,6 +144,14 @@ RSpec.describe UserProgrammeCourseBookingsWithAsidesComponent, type: :component 
       it "renders the completed tick image" do
         expect(page).to have_css("img[src*='activity-complete-icon']")
       end
+
+      it "looks up each course's template once" do
+        allow(Achiever::Course::Template).to receive(:maybe_find_by_activity_code).and_call_original
+
+        render_inline(described_class.new(programme: programme, aside_slug: "test-aside"))
+
+        expect(Achiever::Course::Template).to have_received(:maybe_find_by_activity_code).once
+      end
     end
 
     context "with completed and in progress courses and no aside" do
