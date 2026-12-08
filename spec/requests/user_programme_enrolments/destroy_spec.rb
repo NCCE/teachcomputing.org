@@ -17,7 +17,7 @@ RSpec.describe UserProgrammeEnrolmentsController do
         get unenrol_cs_accelerator_certificate_path(enrolment.id)
 
         expect(response).to have_http_status(:ok)
-        expect(response.body).to include("You're about to leave <strong>#{ERB::Util.html_escape("the #{programme.title}")}</strong>")
+        expect(response.body).to include("You're about to leave <strong>#{ERB::Util.html_escape("the #{programme.certificate_name}")}</strong>")
         expect(response.body).to include(%(action="#{unenrol_cs_accelerator_certificate_path(enrolment.id)}"))
         expect(enrolment.reload.current_state).to eq "enrolled"
       end
@@ -28,7 +28,7 @@ RSpec.describe UserProgrammeEnrolmentsController do
         get unenrol_cs_accelerator_certificate_path(enrolment.id)
 
         expect(response).to redirect_to(dashboard_path)
-        expect(flash[:notice]).to eq "You are not enrolled on the #{programme.title}"
+        expect(flash[:notice]).to eq "You are not enrolled on the #{programme.certificate_name}"
       end
 
       it "redirects to the dashboard with a notice if the enrolment can't be withdrawn" do
@@ -38,7 +38,7 @@ RSpec.describe UserProgrammeEnrolmentsController do
 
         expect(enrolment.reload.current_state).to eq "pending"
         expect(response).to redirect_to(dashboard_path)
-        expect(flash[:notice]).to eq "Your enrolment on the #{programme.title} can't be withdrawn at this stage"
+        expect(flash[:notice]).to eq "Your enrolment on the #{programme.certificate_name} can't be withdrawn at this stage"
       end
 
       it "raises not found for another user's enrolment" do
@@ -71,7 +71,7 @@ RSpec.describe UserProgrammeEnrolmentsController do
 
         expect(enrolment.reload.current_state).to eq "unenrolled"
         expect(response).to redirect_to(dashboard_path)
-        expect(flash[:notice]).to eq "You have successfully opted out of the #{programme.title}"
+        expect(flash[:notice]).to eq "You have successfully opted out of the #{programme.certificate_name}"
       end
 
       it "does not unenrol if the enrolment can't be withdrawn" do

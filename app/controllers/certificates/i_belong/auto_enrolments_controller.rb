@@ -5,12 +5,8 @@ module Certificates
 
       private
 
-      def find_enrolment
-        current_user.user_programme_enrolments.find_by(programme: Programme.i_belong)
-      end
-
-      def unenrol_programme_name
-        Programme.i_belong.certificate_name
+      def unenrol_programme
+        Programme.i_belong
       end
     end
   end
