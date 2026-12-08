@@ -90,6 +90,7 @@ RSpec.configure do |config|
   end
 
   config.before(:each) { stub_cloudflare_ip_lookup }
+  config.before(:each) { Current.reset }
 
   config.around(:each, type: :system) do |example|
     Rails.application.config.action_controller.allow_forgery_protection = true
