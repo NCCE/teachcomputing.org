@@ -2,7 +2,7 @@
 # The unenrol itself happens on POST, which is CSRF-protected.
 #
 # Including controllers define:
-#   find_enrolment         - the current user's enrolment to unenrol, or nil
+#   find_enrolment         - the current user's enrolment to unenrol, or nil (raising RecordNotFound also works)
 #   unenrol_programme_name - the programme name used in the page and flash messages
 module ConfirmsUnenrolment
   extend ActiveSupport::Concern
@@ -15,7 +15,7 @@ module ConfirmsUnenrolment
   def confirm_destroy
     render "user_programme_enrolments/confirm_destroy",
       layout: "full-width",
-      locals: {programme: @enrolment.programme, programme_name: unenrol_programme_name, form_path: request.path}
+      locals: {programme_name: unenrol_programme_name, form_path: request.path}
   end
 
   def destroy
