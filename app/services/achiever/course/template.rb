@@ -205,7 +205,11 @@ class Achiever::Course::Template
   def formatted_duration
     return "" unless duration_present?
 
-    pluralize(duration_value, duration.downcase.chomp("s"))
+    # The unit id can be one the Achiever option set doesn't know
+    unit = duration
+    return "" if unit.blank?
+
+    pluralize(duration_value, unit.downcase.chomp("s"))
   end
 
   def activity
