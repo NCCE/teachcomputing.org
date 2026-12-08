@@ -43,9 +43,9 @@
                           <%= activity_type(activity) %>
                         </p>
                         <% course = Achiever::Course::Template.maybe_find_by_activity_code(activity.stem_activity_code)%>
-                        <% if course %>
+                        <% if course&.duration_present? %>
                           <p class="ncce-pathway-courses__location icon-clock govuk-!-margin-top-0">
-                            <%= pluralize(course.duration_value, course.duration.downcase.chomp('s')) if course.duration.present? %>
+                            <%= course.formatted_duration %>
                           </p>
                         <% end %>
                       </div>
