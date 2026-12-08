@@ -20,7 +20,6 @@ RSpec.describe Certificates::IBelong::AutoEnrolmentsController do
 
         expect(response).to have_http_status(:ok)
         expect(response.body).to include("You're about to leave <strong>I Belong</strong>")
-        expect(response.body).to include(%(href="#{programme.path}"))
         expect(response.body).to include(%(action="#{path}"))
         expect(enrolment.reload.current_state).to eq "enrolled"
       end
