@@ -114,6 +114,19 @@ RSpec.describe Achiever::Course::Template do
     end
   end
 
+  describe ".all when the cached list looks truncated" do
+    it "deletes the cache entry from the namespace it was written to" do
+      allow(Rails.env).to receive(:production?).and_return(true)
+      allow(Rails.cache).to receive(:fetch).and_return([])
+      allow(Rails.cache).to receive(:delete)
+      allow(described_class).to receive(:_all).and_return([])
+
+      described_class.all
+
+      expect(Rails.cache).to have_received(:delete).with("achiever-templates", namespace: "achiever")
+    end
+  end
+
   describe ".find_many_by_activity_codes" do
     before do
       stub_course_templates
