@@ -8,10 +8,6 @@
       <li>Your courses and activities won't be deleted.</li>
       <li>You can enrol again at any time from the certificate page and your progress will still be there.</li>
     </ul>
-    <%= form_with url: form_path, method: :post, local: true do %>
-      <div class="govuk-button-group">
-        <%= button_tag "Yes, unenrol me", type: "submit", class: "govuk-button button" %>
-      </div>
-    <% end %>
+    <%= button_to "Yes, unenrol me", form_path, class: "govuk-button button" %>
   <% end %>
 <% end %>
