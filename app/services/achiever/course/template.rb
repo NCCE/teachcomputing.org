@@ -128,7 +128,7 @@ class Achiever::Course::Template
         cached_templates
       else
         # temporary mitigation for caching truncated course lists
-        Rails.cache.delete("achiever-templates")
+        Rails.cache.delete("achiever-templates", namespace: "achiever")
         _all
       end
     else
@@ -136,11 +136,19 @@ class Achiever::Course::Template
     end
   end
 
+  # Templates keyed by activity code, built once per request or job and kept in
+  # Current, so pages that look up many courses only read the template list once.
+  # If two templates share an activity code, the first one wins, as it did when
+  # this was a linear search.
+  def self.templates_by_activity_code
+    Current.course_templates_by_activity_code ||=
+      all.each_with_object({}) { |template, by_code| by_code[template.activity_code] ||= template }
+  end
+
   # @return [Achiever::Course::Template] !!raises ActiveRecord::RecordNotFound!! if none . Use this method if you are using
   # untrusted data such as a URL path to show a page for a course, otherwise use #maybe_find_by_activity_code.
   def self.find_by_activity_code(activity_code)
-    templates = all
-    template = templates.find { |val| val.activity_code == activity_code.upcase }
+    template = templates_by_activity_code[activity_code.upcase]
     raise ActiveRecord::RecordNotFound, "Could not find template #{activity_code} in Smart Connector" unless template
 
     template
@@ -149,8 +157,7 @@ class Achiever::Course::Template
   # @return [Achiever::Course::Template|nil] nil if not found. Silently logs and reports an error if not found, so use this method
   # if you know the course should exist (because you have a matching course Activity)
   def self.maybe_find_by_activity_code(activity_code)
-    templates = all
-    template = templates.find { |val| val.activity_code == activity_code.upcase }
+    template = templates_by_activity_code[activity_code.upcase]
 
     unless template
       message = "Could not find template #{activity_code} in Smart Connector"
@@ -198,7 +205,11 @@ class Achiever::Course::Template
   def formatted_duration
     return "" unless duration_present?
 
-    pluralize(duration_value, duration.downcase.chomp("s"))
+    # The unit id can be one the Achiever option set doesn't know
+    unit = duration
+    return "" if unit.blank?
+
+    pluralize(duration_value, unit.downcase.chomp("s"))
   end
 
   def activity

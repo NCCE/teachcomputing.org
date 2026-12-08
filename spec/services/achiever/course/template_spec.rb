@@ -112,6 +112,61 @@ RSpec.describe Achiever::Course::Template do
         expect { described_class.find_by_activity_code("111") }.to raise_error(ActiveRecord::RecordNotFound)
       end
     end
+
+    it "reads the template list once for many lookups" do
+      allow(described_class).to receive(:all).and_call_original
+
+      described_class.find_by_activity_code("CP228")
+      described_class.find_by_activity_code("cp428")
+      described_class.maybe_find_by_activity_code("CP228")
+
+      expect(described_class).to have_received(:all).once
+    end
+
+    it "builds the lookup again after Current is reset, as at the end of a request or job" do
+      allow(described_class).to receive(:all).and_call_original
+
+      Rails.application.executor.wrap { described_class.find_by_activity_code("CP228") }
+      expect(Current.course_templates_by_activity_code).to be_nil
+
+      Rails.application.executor.wrap { described_class.find_by_activity_code("CP228") }
+      expect(described_class).to have_received(:all).twice
+    end
+  end
+
+  describe ".maybe_find_by_activity_code" do
+    before do
+      stub_course_templates
+      allow(Sentry).to receive(:capture_message)
+    end
+
+    context "when a template exists" do
+      it "returns the template without reporting" do
+        expect(described_class.maybe_find_by_activity_code("cp228")).to be_an described_class
+        expect(Sentry).not_to have_received(:capture_message)
+      end
+    end
+
+    context "when a template does not exist" do
+      it "returns nil and reports to Sentry" do
+        expect(described_class.maybe_find_by_activity_code("111")).to be_nil
+        expect(Sentry).to have_received(:capture_message)
+          .with("Could not find template 111 in Smart Connector", level: :error)
+      end
+    end
+  end
+
+  describe ".all when the cached list looks truncated" do
+    it "deletes the cache entry from the namespace it was written to" do
+      allow(Rails.env).to receive(:production?).and_return(true)
+      allow(Rails.cache).to receive(:fetch).and_return([])
+      allow(Rails.cache).to receive(:delete)
+      allow(described_class).to receive(:_all).and_return([])
+
+      described_class.all
+
+      expect(Rails.cache).to have_received(:delete).with("achiever-templates", namespace: "achiever")
+    end
   end
 
   describe ".find_many_by_activity_codes" do
@@ -208,6 +263,13 @@ RSpec.describe Achiever::Course::Template do
       expect(described_class.maybe_find_by_activity_code("cp007")
                .formatted_duration)
         .to eq ""
+    end
+
+    it "is empty when the duration unit is not in the option set" do
+      template = described_class.maybe_find_by_activity_code("cp428")
+      template.duration_unit = "999999"
+
+      expect(template.formatted_duration).to eq ""
     end
   end
 

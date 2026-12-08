@@ -25,9 +25,9 @@
                 <div class="user-programme-course-bookings-with-asides__course-category">
                   <span class="govuk-body-s"><%= t("shared.course_types.#{course.activity.category}") %></span>
                 </div>
-                <% if course_instance(course) %>
+                <% if (template = course_instance(course)) %>
                   <div class="user-programme-course-bookings-with-asides__course-instance">
-                    <span class="govuk-body-s icon-clock"><%= course_instance(course).formatted_duration %></span>
+                    <span class="govuk-body-s icon-clock"><%= template.formatted_duration %></span>
                   </div>
                 <% end %>
               </div>
