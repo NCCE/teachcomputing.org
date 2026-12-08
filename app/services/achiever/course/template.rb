@@ -128,7 +128,7 @@ class Achiever::Course::Template
         cached_templates
       else
         # temporary mitigation for caching truncated course lists
-        Rails.cache.delete("achiever-templates")
+        Rails.cache.delete("achiever-templates", namespace: "achiever")
         _all
       end
     else
