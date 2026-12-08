@@ -19,7 +19,7 @@ RSpec.describe Certificates::CSAccelerator::AutoEnrolmentsController do
         confirm
 
         expect(response).to have_http_status(:ok)
-        expect(response.body).to include("You're about to leave <strong>the KS3 and GCSE subject knowledge programme</strong>")
+        expect(response.body).to include("You're about to leave <strong>the KS3 and GCSE subject knowledge certificate</strong>")
         expect(response.body).to include(%(action="#{path}"))
         expect(enrolment.reload.current_state).to eq "enrolled"
       end
@@ -34,7 +34,7 @@ RSpec.describe Certificates::CSAccelerator::AutoEnrolmentsController do
         confirm
 
         expect(response).to redirect_to(dashboard_path)
-        expect(flash[:notice]).to eq "You are not enrolled on the KS3 and GCSE subject knowledge programme"
+        expect(flash[:notice]).to eq "You are not enrolled on the KS3 and GCSE subject knowledge certificate"
       end
     end
 
@@ -50,7 +50,7 @@ RSpec.describe Certificates::CSAccelerator::AutoEnrolmentsController do
 
         expect(enrolment.reload.current_state).to eq "pending"
         expect(response).to redirect_to(dashboard_path)
-        expect(flash[:notice]).to eq "Your enrolment on the KS3 and GCSE subject knowledge programme can't be withdrawn at this stage"
+        expect(flash[:notice]).to eq "Your enrolment on the KS3 and GCSE subject knowledge certificate can't be withdrawn at this stage"
       end
     end
 
@@ -59,7 +59,7 @@ RSpec.describe Certificates::CSAccelerator::AutoEnrolmentsController do
         confirm
 
         expect(response).to redirect_to(dashboard_path)
-        expect(flash[:notice]).to eq "You are not enrolled on the KS3 and GCSE subject knowledge programme"
+        expect(flash[:notice]).to eq "You are not enrolled on the KS3 and GCSE subject knowledge certificate"
       end
     end
 
@@ -92,7 +92,7 @@ RSpec.describe Certificates::CSAccelerator::AutoEnrolmentsController do
           .to("unenrolled")
 
         expect(response).to redirect_to(dashboard_path)
-        expect(flash[:notice]).to eq "You have successfully opted out of the KS3 and GCSE subject knowledge programme"
+        expect(flash[:notice]).to eq "You have successfully opted out of the KS3 and GCSE subject knowledge certificate"
       end
 
       context "with forgery protection on" do

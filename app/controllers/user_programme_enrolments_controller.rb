@@ -51,8 +51,8 @@ class UserProgrammeEnrolmentsController < ApplicationController
     current_user.user_programme_enrolments.find(params[:id])
   end
 
-  def unenrol_programme_name
-    "the #{@enrolment.programme.title}"
+  def unenrol_programme
+    @enrolment.programme
   end
 
   def user_programme_enrolment_params

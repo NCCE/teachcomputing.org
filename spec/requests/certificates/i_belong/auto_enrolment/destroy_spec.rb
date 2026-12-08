@@ -19,7 +19,7 @@ RSpec.describe Certificates::IBelong::AutoEnrolmentsController do
         confirm
 
         expect(response).to have_http_status(:ok)
-        expect(response.body).to include("You're about to leave <strong>I Belong</strong>")
+        expect(response.body).to include("You're about to leave <strong>the I Belong</strong>")
         expect(response.body).to include(%(action="#{path}"))
         expect(enrolment.reload.current_state).to eq "enrolled"
       end
@@ -34,7 +34,7 @@ RSpec.describe Certificates::IBelong::AutoEnrolmentsController do
         confirm
 
         expect(response).to redirect_to(dashboard_path)
-        expect(flash[:notice]).to eq "You are not enrolled on I Belong"
+        expect(flash[:notice]).to eq "You are not enrolled on the I Belong"
       end
     end
 
@@ -50,7 +50,7 @@ RSpec.describe Certificates::IBelong::AutoEnrolmentsController do
 
         expect(enrolment.reload.current_state).to eq "pending"
         expect(response).to redirect_to(dashboard_path)
-        expect(flash[:notice]).to eq "Your enrolment on I Belong can't be withdrawn at this stage"
+        expect(flash[:notice]).to eq "Your enrolment on the I Belong can't be withdrawn at this stage"
       end
     end
 
@@ -59,7 +59,7 @@ RSpec.describe Certificates::IBelong::AutoEnrolmentsController do
         confirm
 
         expect(response).to redirect_to(dashboard_path)
-        expect(flash[:notice]).to eq "You are not enrolled on I Belong"
+        expect(flash[:notice]).to eq "You are not enrolled on the I Belong"
       end
     end
 
@@ -92,7 +92,7 @@ RSpec.describe Certificates::IBelong::AutoEnrolmentsController do
           .to("unenrolled")
 
         expect(response).to redirect_to(dashboard_path)
-        expect(flash[:notice]).to eq "You have successfully opted out of I Belong"
+        expect(flash[:notice]).to eq "You have successfully opted out of the I Belong"
       end
 
       context "with forgery protection on" do

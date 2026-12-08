@@ -5,12 +5,8 @@ module Certificates
 
       private
 
-      def find_enrolment
-        current_user.user_programme_enrolments.find_by(programme: Programme.cs_accelerator)
-      end
-
-      def unenrol_programme_name
-        "the KS3 and GCSE subject knowledge programme"
+      def unenrol_programme
+        Programme.cs_accelerator
       end
     end
   end
