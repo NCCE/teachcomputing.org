@@ -17,5 +17,7 @@ class BackfillAnonymisationForForgottenUsers < ActiveRecord::Migration[8.1]
   end
 
   def down
+    # Intentionally left empty: these users stay anonymised on rollback, and
+    # raising IrreversibleMigration would block rolling back earlier migrations.
   end
 end
