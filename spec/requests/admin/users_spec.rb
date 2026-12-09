@@ -9,6 +9,24 @@ RSpec.describe Admin::UsersController do
     allow_any_instance_of(Admin::ApplicationController).to receive(:authenticate_admin).and_return("admin@example.com")
   end
 
+  describe "GET #show" do
+    it "shows when and why the user was anonymised" do
+      user.update_columns(anonymised_at: Time.zone.local(2026, 12, 7, 10, 30), anonymised_reason: "retention_cleanse")
+
+      get admin_user_path(user)
+
+      expect(response.body).to include("Anonymised at").and include("07/12/2026 10:30")
+      expect(response.body).to include("Anonymised reason").and include("retention_cleanse")
+    end
+
+    it "shows a user who hasn't been anonymised" do
+      get admin_user_path(user)
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include("Anonymised at")
+    end
+  end
+
   describe "GET #perform_sync" do
     before do
       allow(Support::UserUtilities).to receive(:sync).and_return("success")
