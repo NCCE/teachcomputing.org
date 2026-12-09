@@ -26,6 +26,8 @@ class UserDashboard < BaseDashboard
     stem_achiever_organisation_no: Field::String,
     future_learn_organisation_memberships: Field::Text,
     forgotten: Field::Boolean,
+    anonymised_at: FORMATTED_DATE_TIME,
+    anonymised_reason: Field::String,
     audits: Field::HasMany.with_options(sort_by: "created_at", direction: "desc"),
     sent_emails: Field::HasMany.with_options(sort_by: "created_at", direction: "desc")
   }.freeze
@@ -56,6 +58,8 @@ class UserDashboard < BaseDashboard
     created_at
     updated_at
     forgotten
+    anonymised_at
+    anonymised_reason
     user_programme_enrolments
     achievements
     teacher_reference_number
