@@ -3,7 +3,7 @@ module Achiever
     queue_as :default
 
     def perform(user)
-      return if user.forgotten?
+      return if user.anonymised?
 
       any_marked_as_attended = false
       delegate_courses = Achiever::Course::Delegate.find_by_achiever_contact_number(user.stem_achiever_contact_no)

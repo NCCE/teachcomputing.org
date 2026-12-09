@@ -9,7 +9,7 @@ class CompletedCpdButNotActivitiesJob < ApplicationJob
     programme = Programme.find(programme_id)
     enrolment = user.user_programme_enrolments.find_by(programme_id: programme.id)
 
-    return if user.forgotten?
+    return if user.anonymised?
     return if enrolment.nil? || !enrolment.in_state?(:enrolled)
 
     sent_email = SentEmail.find_or_initialize_by(user:, mailer_type: programme.mailer::COMPLETED_CPD_NOT_ACTIVITIES_EMAIL)

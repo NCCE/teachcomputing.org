@@ -157,9 +157,9 @@ RSpec.describe CmsMailer, type: :mailer do
     end
   end
 
-  describe "with a forgotten user" do
+  describe "with an anonymised user" do
     it "does not send an email" do
-      user.update_column(:forgotten, true)
+      user.anonymise!(reason: :admin_deleted)
       expect { described_class.with(user_id: user.id, template_slug: slug).send_template.deliver_now }
         .not_to change { ActionMailer::Base.deliveries.count }
     end

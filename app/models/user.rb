@@ -14,6 +14,11 @@ class User < ApplicationRecord
     admin_deleted: "admin_deleted"
   }, instance_methods: false, scopes: false
 
+  # Dropped in a follow-up migration once nothing reads it.
+  self.ignored_columns += ["forgotten"]
+
+  scope :not_anonymised, -> { where(anonymised_at: nil) }
+
   validates :first_name, presence: true
   validates :last_name, presence: true
   validates :stem_achiever_contact_no, presence: true, uniqueness: true
@@ -142,7 +147,6 @@ class User < ApplicationRecord
       encrypted_stem_credentials_refresh_token_iv: nil,
       stem_credentials_expires_at: now,
       future_learn_organisation_memberships: [],
-      forgotten: true,
       anonymised_at: now,
       anonymised_reason: reason.to_s
     )
@@ -153,37 +157,8 @@ class User < ApplicationRecord
     true
   end
 
-  def forget!
-    return if forgotten
-
-    attributes.each do |name, _value|
-      next if %w[id created_at updated_at anonymised_at anonymised_reason].include?(name) || name.match(/_token/)
-
-      self[name] = case name.to_sym
-      when :email
-        "#{id}@devnull-ncce.slcs.ac.uk"
-      when :stem_credentials_expires_at
-        DateTime.now
-      when :future_learn_organisation_memberships
-        []
-      when :forgotten
-        true
-      when :last_sign_in_at
-        nil
-      else
-        id
-      end
-    end
-
-    self.stem_credentials_access_token = SecureRandom.hex(8)
-    self.stem_credentials_refresh_token = SecureRandom.hex(8)
-
-    achievements_with_attachments = achievements.with_attachments
-    achievements_with_attachments.each do |achievement|
-      achievement.supporting_evidence.purge
-    end
-
-    save!
+  def anonymised?
+    anonymised_at.present?
   end
 
   def full_name

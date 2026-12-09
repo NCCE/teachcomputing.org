@@ -24,9 +24,9 @@ RSpec.describe Achiever::FetchUsersCompletedCoursesFromAchieverJob, type: :job d
   describe "#perform" do
     include ActiveJob::TestHelper
 
-    context "when the user is forgotten" do
+    context "when the user is anonymised" do
       before do
-        user.update_column(:forgotten, true)
+        user.anonymise!(reason: :admin_deleted)
         allow(Achiever::Course::Delegate).to receive(:find_by_achiever_contact_number)
       end
 

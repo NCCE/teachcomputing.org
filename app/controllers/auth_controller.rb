@@ -16,8 +16,8 @@ class AuthController < ApplicationController
 
     existing_user = User.find_by(stem_achiever_contact_no: auth.info.achiever_contact_no)
 
-    if existing_user&.forgotten?
-      Sentry.capture_message("Forgotten user tried to log in", level: :warning, extra: {user_id: existing_user.id})
+    if existing_user&.anonymised?
+      Sentry.capture_message("Anonymised user tried to log in", level: :warning, extra: {user_id: existing_user.id})
       flash[:error] = LOGIN_ERROR_MESSAGE
       return redirect_to root_path
     end

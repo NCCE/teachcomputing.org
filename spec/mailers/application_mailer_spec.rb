@@ -16,8 +16,8 @@ RSpec.describe ApplicationMailer do
   let!(:user) { create(:user, email: "test@example.com") }
 
   describe ".mail" do
-    context "when the user is forgotten" do
-      before { user.update_column(:forgotten, true) }
+    context "when the user is anonymised" do
+      before { user.anonymise!(reason: :admin_deleted) }
 
       it "does not send an email" do
         expect { TestMailer.test_email(record_sent: true, user:).deliver_now }
@@ -36,7 +36,7 @@ RSpec.describe ApplicationMailer do
     end
 
     context "when to: is an address and @user is set" do
-      it "sends an email to a user who isn't forgotten" do
+      it "sends an email to a user who isn't anonymised" do
         expect { TestMailer.test_email_to_address(user:).deliver_now }
           .to change { ActionMailer::Base.deliveries.count }.by(1)
       end
