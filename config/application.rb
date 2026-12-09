@@ -56,6 +56,11 @@ module TeachComputing
 
     config.stem_cpd_store_url = ENV["STEM_CPD_STORE_URL"]
 
+    # Entra ID access tokens accepted by the cleanse API. None are secret.
+    config.cleanse_jwt_tenant_id = ENV["CLEANSE_JWT_TENANT_ID"]
+    config.cleanse_jwt_audience = ENV["CLEANSE_JWT_AUDIENCE"] # the API app registration's client ID
+    config.cleanse_jwt_role = ENV["CLEANSE_JWT_ROLE"]
+
     # default is true
     config.secure_cookies = ENV["SECURE_COOKIES"] != "off"
   end
