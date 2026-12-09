@@ -49,8 +49,8 @@ RSpec.describe CompletedCpdButNotActivitiesJob, type: :job do
       end
     end
 
-    it "does not send when the user has been forgotten" do
-      user.update!(forgotten: true)
+    it "does not send when the user has been anonymised" do
+      user.anonymise!(reason: :admin_deleted)
       expect { perform }.not_to change { ActionMailer::Base.deliveries.count }
     end
 

@@ -45,12 +45,6 @@ RSpec.describe User do
     it { is_expected.to validate_uniqueness_of(:teacher_reference_number) }
   end
 
-  describe "defaults" do
-    it "sets forgotten to false by default" do
-      expect(user.forgotten).to be false
-    end
-  end
-
   describe "encryption" do
     it "encrypts stem_credentials_access_token" do
       expect(user.stem_credentials_access_token).not_to be_nil
@@ -141,70 +135,22 @@ RSpec.describe User do
     end
   end
 
-  describe "#forget!" do
-    context "when the user has not been forgotten" do
-      let(:random_hex) { SecureRandom.hex(8) }
-      let(:current_datetime) { DateTime.now }
-
-      before do
-        allow(SecureRandom).to receive(:hex).and_return(random_hex)
-        allow(DateTime).to receive(:now).and_return(current_datetime)
-        user.achievements << create(:achievement, :with_supporting_evidence)
-        user.forget!
-      end
-
-      it "sets forgotten to true" do
-        expect(user.forgotten).to be true
-      end
-
-      it "sets email to devnull address" do
-        expect(user.email).to eq("#{user.id}@devnull-ncce.slcs.ac.uk")
-      end
-
-      it "sets stem_credentials_expires_at to current datetime" do
-        expect(user.stem_credentials_expires_at).to eq(current_datetime)
-      end
-
-      it "sets future_learn_organisation_memberships to an empty array" do
-        expect(user.future_learn_organisation_memberships).to eq([])
-      end
-
-      it "sets last_sign_in_at to nil" do
-        expect(user.last_sign_in_at).to be_nil
-      end
-
-      it "sets stem_credentials_access_token to a random hex" do
-        expect(user.stem_credentials_access_token).to eq(random_hex)
-      end
-
-      it "sets stem_credentials_refresh_token to a random hex" do
-        expect(user.stem_credentials_refresh_token).to eq(random_hex)
-      end
-
-      it "purges attachments from achievements" do
-        user.achievements.with_attachments.each do |achievement|
-          expect(achievement.supporting_evidence.attachments).to be_empty
-        end
-      end
+  describe "#anonymised?" do
+    it "is false for a user who hasn't been anonymised" do
+      expect(build(:user)).not_to be_anonymised
     end
 
-    context "when the user has already been forgotten" do
-      before do
-        user.update(forgotten: true)
-      end
-
-      it "does not modify the user" do
-        expect { user.forget! }.not_to change { user.attributes }
-      end
+    it "is true once anonymised_at is set" do
+      expect(build(:user, :anonymised)).to be_anonymised
     end
+  end
 
-    it "does not change anonymised_at or anonymised_reason" do
-      anonymised_at = 1.day.ago.change(usec: 0)
-      user.update_columns(anonymised_at:, anonymised_reason: "admin_deleted")
+  describe ".not_anonymised" do
+    it "excludes anonymised users" do
+      kept = create(:user)
+      create(:user, :anonymised)
 
-      user.forget!
-
-      expect(user.reload).to have_attributes(anonymised_at:, anonymised_reason: "admin_deleted")
+      expect(described_class.not_anonymised).to contain_exactly(kept)
     end
   end
 
@@ -216,7 +162,7 @@ RSpec.describe User do
         encrypted_stem_credentials_access_token encrypted_stem_credentials_access_token_iv
         encrypted_stem_credentials_refresh_token encrypted_stem_credentials_refresh_token_iv
         stem_credentials_expires_at future_learn_organisation_memberships
-        forgotten anonymised_at anonymised_reason
+        anonymised_at anonymised_reason
       ]
     end
     let(:kept_fields) do
@@ -272,7 +218,6 @@ RSpec.describe User do
             encrypted_stem_credentials_refresh_token_iv: nil,
             stem_credentials_expires_at: Time.current,
             future_learn_organisation_memberships: [],
-            forgotten: true,
             anonymised_at: Time.current,
             anonymised_reason: "retention_cleanse"
           )
@@ -308,7 +253,7 @@ RSpec.describe User do
       it "updates the in-memory record" do
         user.anonymise!(reason: :retention_cleanse)
 
-        expect(user).to have_attributes(first_name: User::ANONYMISED_MARKER, forgotten: true)
+        expect(user).to have_attributes(first_name: User::ANONYMISED_MARKER, anonymised_reason: "retention_cleanse")
       end
 
       it "writes no audit rows" do
@@ -344,23 +289,6 @@ RSpec.describe User do
         travel 1.hour do
           expect { expect(user.anonymise!(reason: :retention_cleanse)).to be false }
             .not_to change { user.reload.attributes }
-        end
-      end
-    end
-
-    context "when the user was forgotten with forget!" do
-      before { user.forget! }
-
-      it "anonymises the user and sets anonymised_at" do
-        freeze_time do
-          expect(user.anonymise!(reason: :retention_cleanse)).to be true
-
-          expect(user.reload).to have_attributes(
-            first_name: User::ANONYMISED_MARKER,
-            email: User::ANONYMISED_MARKER,
-            forgotten: true,
-            anonymised_at: Time.current
-          )
         end
       end
     end

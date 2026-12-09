@@ -12,8 +12,8 @@ module Dynamics
         return head :ok
       end
 
-      if user.forgotten?
-        Rails.logger.info "[Dynamics::WebhooksController] Skipped sync for forgotten user #{user.id}"
+      if user.anonymised?
+        Rails.logger.info "[Dynamics::WebhooksController] Skipped sync for anonymised user #{user.id}"
         return head :ok
       end
 

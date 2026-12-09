@@ -10,18 +10,18 @@ RSpec.describe PrimaryMailer, type: :mailer do
   let(:enrolled_subject) { "Welcome to Teach primary computing" }
   let(:inactive_prompt_subject) { "Kick-start your development and achieve a national qualification" }
 
-  describe "forgotten users" do
+  describe "anonymised users" do
     include ActiveJob::TestHelper
 
-    it "does not send to a forgotten user" do
-      user.update_column(:forgotten, true)
+    it "does not send to an anonymised user" do
+      user.anonymise!(reason: :admin_deleted)
       expect { enrolled_mail.deliver_now }
         .not_to change { ActionMailer::Base.deliveries.count }
     end
 
-    it "does not send an email queued before the user was forgotten" do
+    it "does not send an email queued before the user was anonymised" do
       PrimaryMailer.with(user:, programme:).enrolled.deliver_later
-      user.update_column(:forgotten, true)
+      user.anonymise!(reason: :admin_deleted)
 
       expect { perform_enqueued_jobs }
         .not_to change { ActionMailer::Base.deliveries.count }
