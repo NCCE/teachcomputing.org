@@ -27,6 +27,13 @@ module Admin
       end
     end
 
+    # Downloads the CSV and records its summary, and who downloaded it, as an audit.
+    def cleanse_exclusions
+      result = Cleanse::CertificateUserList.call
+      SupportAudit.create!(action: "cleanse_exclusion_list", audited_changes: result.summary.merge(downloaded_by: @admin_email))
+      send_data result.to_csv, filename: result.file_name, type: "text/csv"
+    end
+
     private
 
     def query_params
