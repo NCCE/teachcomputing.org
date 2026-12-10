@@ -28,6 +28,7 @@ Rails.application.routes.draw do
       collection do
         get :by_programme
         post :report_results
+        post :cleanse_exclusions
       end
     end
     resources :sent_emails, only: %i[index show]
