@@ -48,11 +48,11 @@ class UserProgrammeEnrolmentsController < ApplicationController
   private
 
   def find_enrolment
-    current_user.user_programme_enrolments.find(params[:id])
+    current_user.user_programme_enrolments.find_by(id: params[:id], programme: unenrol_programme)
   end
 
   def unenrol_programme
-    @enrolment.programme
+    @unenrol_programme ||= Programme.find_by!(slug: params[:slug])
   end
 
   def user_programme_enrolment_params

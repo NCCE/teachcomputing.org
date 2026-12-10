@@ -1,0 +1,10 @@
+en:
+  confirms_unenrolment:
+    # How each programme reads mid-sentence, keyed by programme slug,
+    # as in "You are not enrolled on the ..."
+    programme_names:
+      subject-knowledge: the KS3 and GCSE subject knowledge certificate
+      primary-certificate: the Teach primary computing certificate
+      secondary-certificate: the Teach secondary computing certificate
+      a-level-certificate: the A Level subject knowledge certificate
+      i-belong: I Belong

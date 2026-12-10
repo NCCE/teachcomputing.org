@@ -41,10 +41,11 @@ RSpec.describe UserProgrammeEnrolmentsController do
         expect(flash[:notice]).to eq "Your enrolment on the #{programme.certificate_name} can't be withdrawn at this stage"
       end
 
-      it "raises not found for another user's enrolment" do
-        expect do
-          get unenrol_cs_accelerator_certificate_path(other_enrolment.id)
-        end.to raise_error(ActiveRecord::RecordNotFound)
+      it "redirects to the dashboard with a notice for another user's enrolment" do
+        get unenrol_cs_accelerator_certificate_path(other_enrolment.id)
+
+        expect(response).to redirect_to(dashboard_path)
+        expect(flash[:notice]).to eq "You are not enrolled on the #{programme.certificate_name}"
       end
     end
 
@@ -83,18 +84,19 @@ RSpec.describe UserProgrammeEnrolmentsController do
         expect(response).to redirect_to(dashboard_path)
       end
 
-      it "raises not found for another user's enrolment and leaves it alone" do
-        expect do
-          post unenrol_cs_accelerator_certificate_path(other_enrolment.id)
-        end.to raise_error(ActiveRecord::RecordNotFound)
+      it "leaves another user's enrolment alone and redirects to the dashboard with a notice" do
+        post unenrol_cs_accelerator_certificate_path(other_enrolment.id)
 
         expect(other_enrolment.reload.current_state).to eq "enrolled"
+        expect(response).to redirect_to(dashboard_path)
+        expect(flash[:notice]).to eq "You are not enrolled on the #{programme.certificate_name}"
       end
 
-      it "raises not found for an unknown enrolment" do
-        expect do
-          post unenrol_cs_accelerator_certificate_path("123")
-        end.to raise_error(ActiveRecord::RecordNotFound)
+      it "redirects to the dashboard with a notice for an unknown enrolment" do
+        post unenrol_cs_accelerator_certificate_path("123")
+
+        expect(response).to redirect_to(dashboard_path)
+        expect(flash[:notice]).to eq "You are not enrolled on the #{programme.certificate_name}"
       end
 
       context "with forgery protection on" do
@@ -124,6 +126,48 @@ RSpec.describe UserProgrammeEnrolmentsController do
         )
         expect(enrolment.reload.current_state).to eq "enrolled"
       end
+    end
+  end
+
+  describe "unenrolling from each programme" do
+    before do
+      allow_any_instance_of(AuthenticationHelper).to receive(:current_user).and_return(user)
+    end
+
+    {
+      primary_certificate: ["the Teach primary computing certificate", :unenrol_primary_certificate_path],
+      secondary_certificate: ["the Teach secondary computing certificate", :unenrol_secondary_certificate_path],
+      cs_accelerator: ["the KS3 and GCSE subject knowledge certificate", :unenrol_cs_accelerator_certificate_path],
+      a_level: ["the A Level subject knowledge certificate", :unenrol_a_level_path],
+      i_belong: ["I Belong", :unenrol_i_belong_path]
+    }.each do |factory, (name, path_helper)|
+      context "for #{factory}" do
+        let(:programme) { create(factory) }
+        let(:path) { public_send(path_helper, enrolment.id) }
+
+        it "names the programme on the confirmation page" do
+          get path
+
+          expect(response.body).to include("You're about to leave <strong>#{name}</strong>")
+        end
+
+        it "unenrols the user" do
+          post path
+
+          expect(enrolment.reload.current_state).to eq "unenrolled"
+          expect(flash[:notice]).to eq "You have successfully opted out of #{name}"
+        end
+      end
+    end
+
+    it "won't unenrol from a programme other than the one in the URL" do
+      primary_enrolment = create(:user_programme_enrolment, user: user, programme: create(:primary_certificate))
+
+      post unenrol_cs_accelerator_certificate_path(primary_enrolment.id)
+
+      expect(primary_enrolment.reload.current_state).to eq "enrolled"
+      expect(response).to redirect_to(dashboard_path)
+      expect(flash[:notice]).to eq "You are not enrolled on the KS3 and GCSE subject knowledge certificate"
     end
   end
 end

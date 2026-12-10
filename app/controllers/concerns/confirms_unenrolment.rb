@@ -3,7 +3,7 @@
 #
 # Including controllers define unenrol_programme, the programme being left.
 # They can override find_enrolment, which finds the current user's enrolment on
-# that programme, or nil (raising RecordNotFound also works).
+# that programme, or nil.
 module ConfirmsUnenrolment
   extend ActiveSupport::Concern
 
@@ -31,7 +31,7 @@ module ConfirmsUnenrolment
   end
 
   def programme_name
-    "the #{unenrol_programme.certificate_name}"
+    I18n.t(unenrol_programme.slug, scope: "confirms_unenrolment.programme_names")
   end
 
   def set_unenrollable_enrolment
