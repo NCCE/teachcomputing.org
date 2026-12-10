@@ -1,8 +1,8 @@
-<% field.data.each_with_index do |v, i| %>
-  <%= content_tag :dl, class: ['attribute--nested attribute--no-top-margin', { "attribute--no-bottom-margin": field.data.length === (i + 1) }] do %>
+<% field.data.each_with_index do |(name, value), i| %>
+  <dl class="attribute--nested attribute--no-top-margin <%= "attribute--no-bottom-margin" if i == field.data.size - 1 %>">
     <dt class='attribute-label attribute--inline'>Field</dt>
-    <dd class='attribute-data attribute-data--reduce-margin attribute--inline'><%= "#{v.first.humanize}" %></dd>
+    <dd class='attribute-data attribute-data--reduce-margin attribute--inline'><%= name.humanize %></dd>
     <dt class='attribute-label attribute--inline'>Change</dt>
-    <dd class='attribute-data attribute-data--reduce-margin attribute--inline'><%= "#{v.last.kind_of?(Array) ? v.last.join(' => ') : v.last.to_s + ' => nil'}" %></dd>
-  <% end %>
+    <dd class='attribute-data attribute-data--reduce-margin attribute--inline'><%= Array(value).join(" => ") %></dd>
+  </dl>
 <% end %>
