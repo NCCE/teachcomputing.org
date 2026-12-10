@@ -72,6 +72,14 @@ Rails.application.routes.draw do
 
   resources :assessment_attempts, only: %i[create]
 
+  # Unenrol links are emailed, so a GET confirms and a POST unenrols
+  concern :unenrollable do |options|
+    get "/unenrol/:id", to: "/user_programme_enrolments#confirm_destroy", as: :unenrol,
+      defaults: {slug: options.fetch(:slug)}
+    post "/unenrol/:id", to: "/user_programme_enrolments#destroy",
+      defaults: {slug: options.fetch(:slug)}
+  end
+
   namespace "certificates", path: "certificate", as: "" do
     resource "primary_certificate", controller: "primary_certificate", path: "primary-certificate", only: %i[show] do
       get "/complete", to: redirect("/certificate/primary-certificate")
@@ -79,6 +87,7 @@ Rails.application.routes.draw do
       get "/view-certificate", action: :show, controller: "certificate", as: :certificate,
         defaults: {slug: "primary-certificate"}
       post "/enrol", action: :create, controller: "/user_programme_enrolments", as: :enrol
+      concerns :unenrollable, slug: "primary-certificate"
     end
 
     resource "secondary_certificate", controller: "secondary_certificate", path: "secondary-certificate",
@@ -88,6 +97,7 @@ Rails.application.routes.draw do
       get "/view-certificate", action: :show, controller: "certificate", as: :certificate,
         defaults: {slug: "secondary-certificate"}
       post "/enrol", action: :create, controller: "/user_programme_enrolments", as: :enrol
+      concerns :unenrollable, slug: "secondary-certificate"
       put "/pathway", action: :update, controller: "secondary_certificate/user_programme_pathway", as: :update_user_pathway
     end
 
@@ -101,8 +111,7 @@ Rails.application.routes.draw do
       get "/view-certificate", action: :show, controller: "certificate", as: :certificate,
         defaults: {slug: "subject-knowledge"}
       post "/enrol", action: :create, controller: "/user_programme_enrolments", as: :enrol
-      get "/unenrol/:id", to: "/user_programme_enrolments#confirm_destroy", as: :unenrol
-      post "/unenrol/:id", to: "/user_programme_enrolments#destroy"
+      concerns :unenrollable, slug: "subject-knowledge"
       put "/pathway", action: :update, controller: "cs_accelerator/user_programme_pathway", as: :update_user_pathway
     end
 
@@ -112,6 +121,7 @@ Rails.application.routes.draw do
       get "/view-certificate", action: :show, controller: "certificate", as: :certificate,
         defaults: {slug: "i-belong"}
       post "/enrol", action: :create, controller: "/user_programme_enrolments", as: :enrol
+      concerns :unenrollable, slug: "i-belong"
     end
 
     resource "a_level", controller: "a_level", path: "a-level-certificate", only: :show, as: :a_level do
@@ -119,6 +129,7 @@ Rails.application.routes.draw do
       get "/view-certificate", action: :show, controller: "certificate", as: :certificate,
         defaults: {slug: "a-level-certificate"}
       post "/enrol", action: :create, controller: "/user_programme_enrolments", as: :enrol
+      concerns :unenrollable, slug: "a-level-certificate"
     end
 
     %w[cs_accelerator i_belong].each do |programme|
