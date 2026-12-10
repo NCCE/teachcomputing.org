@@ -10,10 +10,14 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_09_25_105623) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_110000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
+
+  # Custom types defined in this database.
+  # Note that some types may not work with other database engines. Be careful if changing database.
+  create_enum "anonymisation_reason", ["retention_cleanse", "admin_deleted"]
 
   create_table "achievement_transitions", force: :cascade do |t|
     t.uuid "achievement_id", null: false
@@ -477,9 +481,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_09_25_105623) do
     t.string "stem_user_id"
     t.string "teacher_reference_number"
     t.datetime "updated_at", precision: nil, null: false
+    t.datetime "anonymised_at"
+    t.enum "anonymised_reason", enum_type: "anonymisation_reason"
     t.index ["stem_achiever_contact_no"], name: "index_users_on_stem_achiever_contact_no", unique: true
     t.index ["stem_user_id"], name: "index_users_on_stem_user_id", unique: true
     t.index ["teacher_reference_number"], name: "index_users_on_teacher_reference_number", unique: true
+    t.check_constraint "(anonymised_reason IS NULL) = (anonymised_at IS NULL)", name: "users_anonymised_reason_and_anonymised_at_set_together"
   end
 
   add_foreign_key "achievement_transitions", "achievements", on_delete: :cascade

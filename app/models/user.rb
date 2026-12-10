@@ -2,6 +2,18 @@ require "audited"
 
 # #school_name is the school or college name to print onto the I Belong certificate PDF
 class User < ApplicationRecord
+  # Matches the marker used by the CRUP anonymise endpoint.
+  ANONYMISED_MARKER = "ANONYMISED".freeze
+
+  # Why a user was anonymised. Matches the values used in CRUP.
+  # instance_methods: false stops the enum defining bang methods such as
+  # admin_deleted!, which would set the reason without anonymised_at and
+  # break the check constraint. Use anonymise! instead.
+  enum :anonymised_reason, {
+    retention_cleanse: "retention_cleanse",
+    admin_deleted: "admin_deleted"
+  }, instance_methods: false, scopes: false
+
   validates :first_name, presence: true
   validates :last_name, presence: true
   validates :stem_achiever_contact_no, presence: true, uniqueness: true
@@ -98,11 +110,54 @@ class User < ApplicationRecord
     Achiever::FetchUsersCompletedCoursesFromAchieverJob.perform_later(self)
   end
 
+  # Overwrites the user's personal data in one conditional UPDATE, so it's
+  # atomic and skips validations, callbacks and auditing (no audit row is
+  # written with the real names). Other tables aren't touched. The contact
+  # and organisation numbers are kept so the record can still be matched to
+  # D365.
+  #
+  # reason is one of anonymised_reasons: retention_cleanse for the cleanse
+  # run, admin_deleted when someone removes the user by hand.
+  #
+  # Returns true if this call anonymised the user, and false if the user was
+  # already anonymised (including by an overlapping call). Only the true path
+  # reloads, so after false this object may be stale: call reload before
+  # reading its attributes.
+  def anonymise!(reason:)
+    raise ArgumentError, "unknown anonymised reason: #{reason.inspect}" unless User.anonymised_reasons.key?(reason.to_s)
+
+    now = Time.current
+
+    updated = User.where(id:, anonymised_at: nil).update_all(
+      first_name: ANONYMISED_MARKER,
+      last_name: ANONYMISED_MARKER,
+      school_name: ANONYMISED_MARKER,
+      email: ANONYMISED_MARKER,
+      teacher_reference_number: nil,
+      stem_user_id: nil,
+      auth0_id: nil,
+      encrypted_stem_credentials_access_token: nil,
+      encrypted_stem_credentials_access_token_iv: nil,
+      encrypted_stem_credentials_refresh_token: nil,
+      encrypted_stem_credentials_refresh_token_iv: nil,
+      stem_credentials_expires_at: now,
+      future_learn_organisation_memberships: [],
+      forgotten: true,
+      anonymised_at: now,
+      anonymised_reason: reason.to_s
+    )
+
+    return false if updated.zero?
+
+    reload
+    true
+  end
+
   def forget!
     return if forgotten
 
     attributes.each do |name, _value|
-      next if %w[id created_at updated_at].include?(name) || name.match(/_token/)
+      next if %w[id created_at updated_at anonymised_at anonymised_reason].include?(name) || name.match(/_token/)
 
       self[name] = case name.to_sym
       when :email
