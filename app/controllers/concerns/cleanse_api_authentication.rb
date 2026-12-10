@@ -15,8 +15,9 @@ module CleanseApiAuthentication
   def authenticate_cleanse_token
     config = Rails.application.config
     tenant_id, audience, role = config.cleanse_jwt_tenant_id, config.cleanse_jwt_audience, config.cleanse_jwt_role
-    if [tenant_id, audience, role].any?(&:blank?)
-      Rails.logger.error("Cleanse API refused a request: CLEANSE_JWT_* settings are missing")
+    missing = {CLEANSE_JWT_TENANT_ID: tenant_id, CLEANSE_JWT_AUDIENCE: audience, CLEANSE_JWT_ROLE: role}.select { _2.blank? }.keys
+    if missing.any?
+      Rails.logger.error("Cleanse API refused a request: missing #{missing.join(", ")}")
       return head :service_unavailable
     end
 
@@ -27,7 +28,8 @@ module CleanseApiAuthentication
     return head :forbidden unless Array(claims["roles"]).include?(role)
 
     @cleanse_caller_id = claims["azp"]
-  rescue JWT::DecodeError
+  rescue JWT::DecodeError => e
+    Rails.logger.info("Cleanse API rejected a token: #{e.message}")
     head :unauthorized
   rescue EntraId::SigningKeys::FetchError => e
     # Our fault, not the caller's, so tell the script to pause.
