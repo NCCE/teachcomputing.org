@@ -242,6 +242,10 @@ RSpec.describe User do
       expect(anonymised_fields + kept_fields).to match_array(described_class.column_names)
     end
 
+    it "is the only way to set the reason" do
+      expect(user).not_to respond_to(:retention_cleanse!, :admin_deleted!)
+    end
+
     context "when the user has not been anonymised" do
       let!(:before) { user.reload.attributes }
 
