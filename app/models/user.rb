@@ -6,10 +6,13 @@ class User < ApplicationRecord
   ANONYMISED_MARKER = "ANONYMISED".freeze
 
   # Why a user was anonymised. Matches the values used in CRUP.
+  # instance_methods: false stops the enum defining bang methods such as
+  # admin_deleted!, which would set the reason without anonymised_at and
+  # break the check constraint. Use anonymise! instead.
   enum :anonymised_reason, {
     retention_cleanse: "retention_cleanse",
     admin_deleted: "admin_deleted"
-  }, prefix: :anonymised_by, scopes: false
+  }, instance_methods: false, scopes: false
 
   validates :first_name, presence: true
   validates :last_name, presence: true
@@ -117,7 +120,9 @@ class User < ApplicationRecord
   # run, admin_deleted when someone removes the user by hand.
   #
   # Returns true if this call anonymised the user, and false if the user was
-  # already anonymised (including by an overlapping call).
+  # already anonymised (including by an overlapping call). Only the true path
+  # reloads, so after false this object may be stale: call reload before
+  # reading its attributes.
   def anonymise!(reason:)
     raise ArgumentError, "unknown anonymised reason: #{reason.inspect}" unless User.anonymised_reasons.key?(reason.to_s)
 
