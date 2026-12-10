@@ -19,6 +19,10 @@ RSpec.describe Admin::ReportsController, type: :request do
     it "should be successful" do
       expect(response).to have_http_status(:success)
     end
+
+    it "has a button to download the cleanse exclusion list" do
+      expect(response.body).to include(cleanse_exclusions_admin_reports_path)
+    end
   end
 
   describe "GET #by_programme" do
