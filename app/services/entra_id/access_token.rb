@@ -12,7 +12,7 @@ module EntraId
         aud: audience, verify_aud: true,
         required_claims: %w[exp]) # exp and nbf are checked when present
 
-      raise JWT::InvalidPayload, "wrong tenant" unless claims["tid"] == tenant_id
+      raise JWT::InvalidPayload, "Invalid tenant" unless claims["tid"] == tenant_id
 
       claims
     end
