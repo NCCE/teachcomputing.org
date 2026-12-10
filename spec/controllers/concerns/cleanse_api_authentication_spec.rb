@@ -96,9 +96,11 @@ RSpec.describe CleanseApiAuthentication, type: :controller do
       expect(response).to have_http_status(:unauthorized)
     end
 
-    it "without saying which check failed" do
-      call_with(entra_token(aud: "another-api"))
+    it "without saying which check failed, but logs it" do
+      allow(Rails.logger).to receive(:info)
+      call_with(entra_token(exp: 1.minute.ago.to_i))
       expect(response.body).to be_empty
+      expect(Rails.logger).to have_received(:info).with("Cleanse API rejected a token: Signature has expired")
     end
   end
 
@@ -116,13 +118,15 @@ RSpec.describe CleanseApiAuthentication, type: :controller do
   end
 
   describe "returns 503" do
-    %i[tenant_id audience role].each do |setting|
-      context "when the #{setting} setting is blank" do
+    {tenant_id: "CLEANSE_JWT_TENANT_ID", audience: "CLEANSE_JWT_AUDIENCE", role: "CLEANSE_JWT_ROLE"}.each do |setting, env_var|
+      context "when #{env_var} is blank" do
         before { stub_cleanse_jwt_config(setting => "") }
 
-        it "refuses a valid token" do
+        it "refuses a valid token and logs which setting is missing" do
+          allow(Rails.logger).to receive(:error)
           call_with(entra_token)
           expect(response).to have_http_status(:service_unavailable)
+          expect(Rails.logger).to have_received(:error).with("Cleanse API refused a request: missing #{env_var}")
         end
       end
     end
