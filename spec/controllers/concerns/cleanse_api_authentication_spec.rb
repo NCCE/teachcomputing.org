@@ -1,0 +1,144 @@
+require "rails_helper"
+
+RSpec.describe CleanseApiAuthentication, type: :controller do
+  controller(ActionController::API) do
+    include CleanseApiAuthentication
+
+    def index
+      render json: {caller: cleanse_caller_id}
+    end
+  end
+
+  before do
+    stub_cleanse_jwt_config
+    stub_entra_signing_keys
+  end
+
+  def call_with(token)
+    request.headers["Authorization"] = "Bearer #{token}" if token
+    get :index
+  end
+
+  it "accepts a valid token and exposes the caller's azp" do
+    call_with(entra_token)
+
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body["caller"]).to eq(EntraIdTokenHelpers::CALLER_ID)
+  end
+
+  it "makes no HTTP call other than fetching the signing keys" do
+    call_with(entra_token)
+
+    expect(a_request(:get, entra_keys_url)).to have_been_made.once
+  end
+
+  describe "returns 401" do
+    it "with no token" do
+      call_with(nil)
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    it "with a token that isn't a JWT, such as the achievements API secret" do
+      call_with("not-a-jwt")
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    it "with a non-Bearer authorization header" do
+      request.headers["Authorization"] = "Basic #{entra_token}"
+      get :index
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    it "with an expired token" do
+      call_with(entra_token(exp: 1.minute.ago.to_i))
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    it "with a token that isn't valid yet" do
+      call_with(entra_token(nbf: 10.minutes.from_now.to_i))
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    it "with a token with no expiry" do
+      call_with(entra_token(exp: nil))
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    it "with a token signed by a key Entra doesn't publish" do
+      other_key = JWT::JWK.new(OpenSSL::PKey::RSA.generate(2048), kid: entra_test_key[:kid])
+      call_with(entra_token(key: other_key))
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    it "with a token signed with HS256" do
+      token = JWT.encode(entra_claims, entra_test_key.public_key.to_pem, "HS256", kid: entra_test_key[:kid])
+      call_with(token)
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    it "with an unsigned token (alg none)" do
+      call_with(JWT.encode(entra_claims, nil, "none"))
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    it "with the wrong issuer" do
+      call_with(entra_token(iss: "https://login.microsoftonline.com/another-tenant/v2.0"))
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    it "with the wrong audience" do
+      call_with(entra_token(aud: "another-api"))
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    it "with the wrong tenant" do
+      call_with(entra_token(tid: "another-tenant"))
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    it "without saying which check failed, but logs it" do
+      allow(Rails.logger).to receive(:info)
+      call_with(entra_token(exp: 1.minute.ago.to_i))
+      expect(response.body).to be_empty
+      expect(Rails.logger).to have_received(:info).with("Cleanse API rejected a token: Signature has expired")
+    end
+  end
+
+  describe "returns 403" do
+    it "with a valid token without the cleanse role" do
+      call_with(entra_token(roles: ["Another.Role"]))
+      expect(response).to have_http_status(:forbidden)
+      expect(response.body).to be_empty
+    end
+
+    it "with a valid token with no roles" do
+      call_with(entra_token(roles: nil))
+      expect(response).to have_http_status(:forbidden)
+    end
+  end
+
+  describe "returns 503" do
+    {tenant_id: "CLEANSE_JWT_TENANT_ID", audience: "CLEANSE_JWT_AUDIENCE", role: "CLEANSE_JWT_ROLE"}.each do |setting, env_var|
+      context "when #{env_var} is blank" do
+        before { stub_cleanse_jwt_config(setting => "") }
+
+        it "refuses a valid token and logs which setting is missing" do
+          allow(Rails.logger).to receive(:error)
+          call_with(entra_token)
+          expect(response).to have_http_status(:service_unavailable)
+          expect(Rails.logger).to have_received(:error).with("Cleanse API refused a request: missing #{env_var}")
+        end
+      end
+    end
+
+    it "when the signing keys can't be fetched, and reports it" do
+      stub_request(:get, entra_keys_url).to_return(status: 500)
+      allow(Sentry).to receive(:capture_exception)
+
+      call_with(entra_token)
+
+      expect(response).to have_http_status(:service_unavailable)
+      expect(Sentry).to have_received(:capture_exception).with(an_instance_of(EntraId::SigningKeys::FetchError))
+    end
+  end
+end
