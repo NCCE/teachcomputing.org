@@ -31,7 +31,7 @@ module ConfirmsUnenrolment
   end
 
   def programme_name
-    I18n.t(unenrol_programme.slug, scope: "confirms_unenrolment.programme_names")
+    unenrol_programme.name_in_sentence
   end
 
   def set_unenrollable_enrolment
