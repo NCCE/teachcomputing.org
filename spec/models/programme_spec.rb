@@ -372,6 +372,12 @@ RSpec.describe Programme, type: :model do
     end
   end
 
+  describe "#name_in_sentence" do
+    it "should return not implemented error" do
+      expect { generic_programme.name_in_sentence }.to raise_error(NotImplementedError)
+    end
+  end
+
   describe "#mailer" do
     it "should return not implemented error" do
       expect { generic_programme.mailer }.to raise_error(NotImplementedError)

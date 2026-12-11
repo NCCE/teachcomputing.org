@@ -66,6 +66,12 @@ RSpec.describe Programmes::SecondaryCertificate do
     end
   end
 
+  describe "#name_in_sentence" do
+    it "should return how it reads mid-sentence" do
+      expect(secondary_certificate.name_in_sentence).to eq "the Teach secondary computing certificate"
+    end
+  end
+
   describe "#enrol_path" do
     it "returns the path for the enrol" do
       expect(secondary_certificate.enrol_path(user_programme_enrolment: {user_id: "user_id",
