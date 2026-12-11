@@ -23,8 +23,8 @@ RSpec.describe Dynamics::WebhooksController do
       end
     end
 
-    context "when the user is forgotten" do
-      before { user.update_column(:forgotten, true) }
+    context "when the user is anonymised" do
+      before { user.anonymise!(reason: :admin_deleted) }
 
       it "does not queue Achiever::FetchUsersCompletedCoursesFromAchieverJob job" do
         expect do

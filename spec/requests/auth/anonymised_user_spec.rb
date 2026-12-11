@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe "Forgotten users" do
+RSpec.describe "Anonymised users" do
   let(:achiever_contact_no) { "b44cb53f-c690-4535-bd79-89e893337ec6" }
   let!(:user) { create(:user, stem_achiever_contact_no: achiever_contact_no) }
 
@@ -26,10 +26,10 @@ RSpec.describe "Forgotten users" do
     create(:a_level)
   end
 
-  context "when a signed-in user is forgotten" do
+  context "when a signed-in user is anonymised" do
     before do
       get callback_path
-      user.update_column(:forgotten, true)
+      user.anonymise!(reason: :admin_deleted)
       get dashboard_path
     end
 
@@ -42,7 +42,7 @@ RSpec.describe "Forgotten users" do
     end
   end
 
-  context "when a signed-in user isn't forgotten" do
+  context "when a signed-in user isn't anonymised" do
     before do
       get callback_path
       get dashboard_path

@@ -11,5 +11,10 @@ FactoryBot.define do
     stem_credentials_expires_at { Time.now }
     last_sign_in_at { Time.now }
     school_name { nil }
+
+    trait :anonymised do
+      anonymised_at { Time.current }
+      anonymised_reason { "admin_deleted" }
+    end
   end
 end

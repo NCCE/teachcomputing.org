@@ -102,9 +102,9 @@ RSpec.describe AuthController do
       end
     end
 
-    context "when the user with this contact number is forgotten" do
+    context "when the user with this contact number is anonymised" do
       before do
-        user.update_columns(forgotten: true, first_name: "Anonymised", email: "anonymised")
+        user.anonymise!(reason: :admin_deleted)
         allow(Sentry).to receive(:capture_message)
       end
 
@@ -129,7 +129,7 @@ RSpec.describe AuthController do
         get callback_path
 
         expect(Sentry).to have_received(:capture_message)
-          .with("Forgotten user tried to log in", level: :warning, extra: {user_id: user.id})
+          .with("Anonymised user tried to log in", level: :warning, extra: {user_id: user.id})
       end
 
       it "does not queue an Achiever sync" do
