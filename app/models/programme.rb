@@ -42,6 +42,11 @@ class Programme < ApplicationRecord
     raise NotImplementedError
   end
 
+  # How the programme reads mid-sentence, as in "You are not enrolled on ..."
+  def name_in_sentence
+    "the #{certificate_name}"
+  end
+
   def include_in_filter?
     true
   end

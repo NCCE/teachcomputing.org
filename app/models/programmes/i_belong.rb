@@ -6,6 +6,10 @@ module Programmes
       "I Belong"
     end
 
+    def name_in_sentence
+      certificate_name
+    end
+
     def include_in_filter?
       false
     end

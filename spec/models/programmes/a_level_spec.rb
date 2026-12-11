@@ -50,6 +50,12 @@ RSpec.describe Programmes::ALevel do
     end
   end
 
+  describe "#name_in_sentence" do
+    it "should return how it reads mid-sentence" do
+      expect(subject.name_in_sentence).to eq "the A Level subject knowledge certificate"
+    end
+  end
+
   describe "#programme_objectives" do
     it "should return a AssessmentPassRequired followed by PAGs" do
       pags = create_list(:programme_activity_grouping, 2, programme: subject)
