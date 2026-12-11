@@ -41,6 +41,12 @@ RSpec.describe Programmes::IBelong do
     end
   end
 
+  describe "#name_in_sentence" do
+    it "should return how it reads mid-sentence" do
+      expect(programme.name_in_sentence).to eq "I Belong"
+    end
+  end
+
   describe "#auto_enrollable?" do
     it "should return false" do
       expect(programme.auto_enrollable?).to be true

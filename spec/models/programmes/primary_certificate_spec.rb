@@ -82,6 +82,12 @@ RSpec.describe Programmes::PrimaryCertificate do
     end
   end
 
+  describe "#name_in_sentence" do
+    it "should return how it reads mid-sentence" do
+      expect(programme.name_in_sentence).to eq "the Teach primary computing certificate"
+    end
+  end
+
   describe "#auto_enrollable?" do
     it "should return true" do
       expect(programme.auto_enrollable?).to be true
