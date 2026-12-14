@@ -3,6 +3,10 @@
 module CleanseApiAuthentication
   extend ActiveSupport::Concern
 
+  # Raised when a setting is missing. A deployment mistake rather than
+  # something a retry fixes, so it surfaces as a 500 and goes to Sentry.
+  class MissingConfiguration < StandardError; end
+
   included do
     before_action :authenticate_cleanse_token
   end
@@ -17,10 +21,7 @@ module CleanseApiAuthentication
     config = Rails.application.config
     tenant_id, audience, role = config.cleanse_jwt_tenant_id, config.cleanse_jwt_audience, config.cleanse_jwt_role
     missing = {CLEANSE_JWT_TENANT_ID: tenant_id, CLEANSE_JWT_AUDIENCE: audience, CLEANSE_JWT_ROLE: role}.select { _2.blank? }.keys
-    if missing.any?
-      Rails.logger.error("Cleanse API refused a request: missing #{missing.join(", ")}")
-      return head :service_unavailable
-    end
+    raise MissingConfiguration, "Cleanse API settings missing: #{missing.join(", ")}" if missing.any?
 
     token, _options = ActionController::HttpAuthentication::Token.token_and_options(request)
     return head :unauthorized if token.blank?

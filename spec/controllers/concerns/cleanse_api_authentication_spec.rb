@@ -122,20 +122,17 @@ RSpec.describe CleanseApiAuthentication, type: :controller do
     end
   end
 
-  describe "returns 503" do
+  describe "raises, giving a 500" do
     {tenant_id: "CLEANSE_JWT_TENANT_ID", audience: "CLEANSE_JWT_AUDIENCE", role: "CLEANSE_JWT_ROLE"}.each do |setting, env_var|
-      context "when #{env_var} is blank" do
-        before { stub_cleanse_jwt_config(setting => "") }
-
-        it "refuses a valid token and logs which setting is missing" do
-          allow(Rails.logger).to receive(:error)
-          call_with(entra_token)
-          expect(response).to have_http_status(:service_unavailable)
-          expect(Rails.logger).to have_received(:error).with("Cleanse API refused a request: missing #{env_var}")
-        end
+      it "when #{env_var} is blank, naming it" do
+        stub_cleanse_jwt_config(setting => "")
+        expect { call_with(entra_token) }
+          .to raise_error(CleanseApiAuthentication::MissingConfiguration, "Cleanse API settings missing: #{env_var}")
       end
     end
+  end
 
+  describe "returns 503" do
     it "when the signing keys can't be fetched, and reports it" do
       stub_request(:get, entra_keys_url).to_return(status: 500)
       allow(Sentry).to receive(:capture_exception)
