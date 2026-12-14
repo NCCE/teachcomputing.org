@@ -55,7 +55,7 @@ RSpec.describe EntraId::SigningKeys do
 
     claims, = JWT.decode(entra_token(key: new_key), nil, true, algorithms: ["RS256"], jwks: signing_keys)
 
-    expect(claims["azp"]).to eq(EntraIdTokenHelpers::CALLER_ID)
+    expect(claims["oid"]).to eq(EntraIdTokenHelpers::CALLER_ID)
   end
 
   describe "when the fetch fails" do

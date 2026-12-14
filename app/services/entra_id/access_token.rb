@@ -10,7 +10,7 @@ module EntraId
         jwks: SigningKeys.new(tenant_id),
         iss: "#{AUTHORITY}/#{tenant_id}/v2.0", verify_iss: true,
         aud: audience, verify_aud: true,
-        required_claims: %w[exp]) # exp and nbf are checked when present
+        required_claims: %w[exp oid]) # nbf is checked when present
 
       raise JWT::InvalidPayload, "Invalid tenant" unless claims["tid"] == tenant_id
 

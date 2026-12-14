@@ -9,7 +9,8 @@ module CleanseApiAuthentication
 
   private
 
-  # The token's azp claim: the identity that called, for logging.
+  # The token's oid claim: the object ID of the identity that called, which
+  # Microsoft recommends for identifying the caller. For logging.
   attr_reader :cleanse_caller_id
 
   def authenticate_cleanse_token
@@ -27,7 +28,7 @@ module CleanseApiAuthentication
     claims = EntraId::AccessToken.decode(token, tenant_id:, audience:)
     return head :forbidden unless Array(claims["roles"]).include?(role)
 
-    @cleanse_caller_id = claims["azp"]
+    @cleanse_caller_id = claims["oid"]
   rescue JWT::DecodeError => e
     Rails.logger.info("Cleanse API rejected a token: #{e.message}")
     head :unauthorized
