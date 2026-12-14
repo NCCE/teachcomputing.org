@@ -31,7 +31,7 @@ module EntraIdTokenHelpers
       aud: AUDIENCE,
       tid: TENANT_ID,
       roles: [ROLE],
-      azp: CALLER_ID,
+      oid: CALLER_ID,
       nbf: Time.current.to_i,
       exp: 1.hour.from_now.to_i
     }.merge(overrides).compact

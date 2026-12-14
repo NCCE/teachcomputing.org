@@ -19,7 +19,7 @@ RSpec.describe CleanseApiAuthentication, type: :controller do
     get :index
   end
 
-  it "accepts a valid token and exposes the caller's azp" do
+  it "accepts a valid token and exposes the caller's oid" do
     call_with(entra_token)
 
     expect(response).to have_http_status(:ok)
@@ -61,6 +61,11 @@ RSpec.describe CleanseApiAuthentication, type: :controller do
 
     it "with a token with no expiry" do
       call_with(entra_token(exp: nil))
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    it "with a token with no oid" do
+      call_with(entra_token(oid: nil))
       expect(response).to have_http_status(:unauthorized)
     end
 
