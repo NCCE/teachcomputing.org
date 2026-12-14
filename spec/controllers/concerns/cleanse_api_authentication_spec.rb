@@ -26,7 +26,7 @@ RSpec.describe CleanseApiAuthentication, type: :controller do
     expect(response.parsed_body["caller"]).to eq(EntraIdTokenHelpers::CALLER_ID)
   end
 
-  it "makes no HTTP call other than fetching the signing keys" do
+  it "fetches the signing keys once" do
     call_with(entra_token)
 
     expect(a_request(:get, entra_keys_url)).to have_been_made.once
@@ -106,6 +106,14 @@ RSpec.describe CleanseApiAuthentication, type: :controller do
       call_with(entra_token(exp: 1.minute.ago.to_i))
       expect(response.body).to be_empty
       expect(Rails.logger).to have_received(:info).with("Cleanse API rejected a token: Signature has expired")
+    end
+
+    it "without letting values from the token add lines to the log" do
+      allow(Rails.logger).to receive(:info)
+      call_with(JWT.encode(entra_claims, entra_test_key.signing_key, "RS256", kid: "unknown\nINFO forged line"))
+      expect(response).to have_http_status(:unauthorized)
+      expect(Rails.logger).to have_received(:info).with(a_string_including("unknown INFO forged line"))
+      expect(Rails.logger).not_to have_received(:info).with(a_string_including("\n"))
     end
   end
 

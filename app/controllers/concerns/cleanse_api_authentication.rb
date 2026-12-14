@@ -31,7 +31,9 @@ module CleanseApiAuthentication
 
     @cleanse_caller_id = claims["oid"]
   rescue JWT::DecodeError => e
-    Rails.logger.info("Cleanse API rejected a token: #{e.message}")
+    # The message can repeat values from the token, such as its kid, so control
+    # characters are replaced to stop a caller adding lines to the log.
+    Rails.logger.info("Cleanse API rejected a token: #{e.message.gsub(/[[:cntrl:]]/, " ")}")
     head :unauthorized
   rescue EntraId::SigningKeys::FetchError => e
     # Our fault, not the caller's, so tell the script to pause.
