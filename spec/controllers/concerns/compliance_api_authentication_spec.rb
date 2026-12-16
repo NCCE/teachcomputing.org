@@ -30,6 +30,12 @@ RSpec.describe ComplianceApiAuthentication, type: :controller do
     expect(response.parsed_body["caller"]).to eq(EntraIdTokenHelpers::CALLER_ID)
   end
 
+  it "accepts the Bearer scheme in any case" do
+    request.headers["Authorization"] = "bearer #{entra_token}"
+    get :index
+    expect(response).to have_http_status(:ok)
+  end
+
   it "fetches the signing keys once" do
     call_with(entra_token)
 
@@ -46,6 +52,12 @@ RSpec.describe ComplianceApiAuthentication, type: :controller do
 
     it "with a token that isn't a JWT, such as the achievements API secret" do
       call_with("not-a-jwt")
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    it "with the Token scheme rather than Bearer" do
+      request.headers["Authorization"] = "Token #{entra_token}"
+      get :index
       expect(response).to have_http_status(:unauthorized)
     end
 
@@ -76,6 +88,13 @@ RSpec.describe ComplianceApiAuthentication, type: :controller do
     it "with a token with no oid" do
       call_with(entra_token(oid: nil))
       expect(response).to have_http_status(:unauthorized)
+    end
+
+    {"empty" => "", "not a string" => 123}.each do |description, oid|
+      it "with a token whose oid is #{description}" do
+        call_with(entra_token(oid:))
+        expect(response).to have_http_status(:unauthorized)
+      end
     end
 
     it "with a token signed by a key Entra doesn't publish" do
@@ -171,6 +190,11 @@ RSpec.describe ComplianceApiAuthentication, type: :controller do
         oid: EntraIdTokenHelpers::CALLER_ID, azp: EntraIdTokenHelpers::CALLER_APP_ID,
         roles: ["Another.Role"], expectedRole: EntraIdTokenHelpers::ROLE
       ))
+    end
+
+    it "with a roles claim that is a string rather than a list" do
+      call_with(entra_token(roles: EntraIdTokenHelpers::ROLE))
+      expect(response).to have_http_status(:forbidden)
     end
 
     it "with a valid token with no roles" do
