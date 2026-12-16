@@ -1,16 +1,16 @@
 require "rails_helper"
 
-RSpec.describe CleanseApiAuthentication, type: :controller do
+RSpec.describe ComplianceApiAuthentication, type: :controller do
   controller(ActionController::API) do
-    include CleanseApiAuthentication
+    include ComplianceApiAuthentication
 
     def index
-      render json: {caller: cleanse_caller_id}
+      render json: {caller: compliance_caller_id}
     end
   end
 
   before do
-    stub_cleanse_jwt_config
+    stub_compliance_api_config
     stub_entra_signing_keys
   end
 
@@ -105,7 +105,7 @@ RSpec.describe CleanseApiAuthentication, type: :controller do
       allow(Rails.logger).to receive(:info)
       call_with(entra_token(exp: 1.minute.ago.to_i))
       expect(response.body).to be_empty
-      expect(Rails.logger).to have_received(:info).with("Cleanse API rejected a token: Signature has expired")
+      expect(Rails.logger).to have_received(:info).with("Compliance API rejected a token: Signature has expired")
     end
 
     it "without letting values from the token add lines to the log" do
@@ -118,7 +118,7 @@ RSpec.describe CleanseApiAuthentication, type: :controller do
   end
 
   describe "returns 403" do
-    it "with a valid token without the cleanse role" do
+    it "with a valid token without the compliance API role" do
       call_with(entra_token(roles: ["Another.Role"]))
       expect(response).to have_http_status(:forbidden)
       expect(response.body).to be_empty
@@ -131,11 +131,11 @@ RSpec.describe CleanseApiAuthentication, type: :controller do
   end
 
   describe "raises, giving a 500" do
-    {tenant_id: "CLEANSE_JWT_TENANT_ID", audience: "CLEANSE_JWT_AUDIENCE", role: "CLEANSE_JWT_ROLE"}.each do |setting, env_var|
+    {tenant_id: "COMPLIANCE_API_TENANT_ID", audience: "COMPLIANCE_API_CLIENT_ID", role: "COMPLIANCE_API_ROLE"}.each do |setting, env_var|
       it "when #{env_var} is blank, naming it" do
-        stub_cleanse_jwt_config(setting => "")
+        stub_compliance_api_config(setting => "")
         expect { call_with(entra_token) }
-          .to raise_error(CleanseApiAuthentication::MissingConfiguration, "Cleanse API settings missing: #{env_var}")
+          .to raise_error(ComplianceApiAuthentication::MissingConfiguration, "Compliance API settings missing: #{env_var}")
       end
     end
   end
