@@ -8,6 +8,31 @@ class SupportAudit < Audited::Audit
   validates :authoriser_id, presence: true, on: :update
   validates :comment, presence: true, on: :update
 
+  # Fields of a User audit that scrub_user_personal_data! replaces.
+  USER_PERSONAL_FIELDS = %w[first_name last_name stem_user_id].freeze
+
+  # Replaces the personal fields' values with the anonymised marker, keeping
+  # nils, and clears the IP address. Skips validations.
+  def self.scrub_user_personal_data!
+    all.each do |audit|
+      changes = audit.audited_changes
+      if changes
+        scrubbed = changes.slice(*USER_PERSONAL_FIELDS).transform_values { |value| scrub_value(value) }
+        changes = changes.merge(scrubbed)
+      end
+      audit.update_columns(audited_changes: changes, remote_address: nil)
+    end
+  end
+
+  def self.scrub_value(value)
+    case value
+    when Array then value.map { |v| scrub_value(v) }
+    when nil then nil
+    else User::ANONYMISED_MARKER
+    end
+  end
+  private_class_method :scrub_value
+
   # always use the default admin user
   def add_actuating_user_details
     admin_user = User.find_by_email(ENV.fetch("DEFAULT_ADMIN_EMAIL"))
