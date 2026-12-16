@@ -18,5 +18,13 @@ module Rack
       end
       false
     end
+
+    # One bucket for every caller, well above the cleanse script's normal rate.
+    # Guards against runaway retries; the script backs off using Retry-After.
+    COMPLIANCE_API_LIMIT = 300
+    throttle("compliance api", limit: COMPLIANCE_API_LIMIT, period: 1.minute) do |request|
+      "all" if request.path.start_with?("/api/compliance/")
+    end
+    self.throttled_response_retry_after_header = true
   end
 end
