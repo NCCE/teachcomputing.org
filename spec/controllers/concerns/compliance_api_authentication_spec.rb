@@ -124,8 +124,16 @@ RSpec.describe ComplianceApiAuthentication, type: :controller do
     it "without saying which check failed, but logs it" do
       allow(Rails.logger).to receive(:info)
       call_with(entra_token(exp: 1.minute.ago.to_i))
-      expect(response.body).to be_empty
+      expect(response.parsed_body).to eq("message" => "Unauthorised")
       expect(Rails.logger).to have_received(:info).with(refusal_logged(status: 401, reason: "Signature has expired"))
+    end
+
+    it "with the same body whichever check failed" do
+      bodies = [nil, "not-a-jwt", entra_token(exp: 1.minute.ago.to_i), entra_token(aud: "another-api")].map do |token|
+        call_with(token)
+        [response.status, response.media_type, response.body]
+      end
+      expect(bodies.uniq).to eq([[401, "application/json", {message: "Unauthorised"}.to_json]])
     end
 
     it "without letting values from the token add lines to the log" do
@@ -152,7 +160,7 @@ RSpec.describe ComplianceApiAuthentication, type: :controller do
     it "with a valid token without the compliance API role" do
       call_with(entra_token(roles: ["Another.Role"]))
       expect(response).to have_http_status(:forbidden)
-      expect(response.body).to be_empty
+      expect(response.parsed_body).to eq("message" => "Forbidden")
     end
 
     it "and logs who called, the roles they had and the role expected" do
@@ -189,6 +197,7 @@ RSpec.describe ComplianceApiAuthentication, type: :controller do
       call_with(entra_token)
 
       expect(response).to have_http_status(:service_unavailable)
+      expect(response.parsed_body).to eq("message" => "Access could not be checked")
       expect(Sentry).to have_received(:capture_exception).with(an_instance_of(EntraId::SigningKeys::FetchError))
     end
 

@@ -1,6 +1,6 @@
 # Accepts only Entra ID access tokens with the compliance API app role.
-# Returns 401 for a missing or invalid token and 403 without the role, with no
-# detail.
+# Returns 401 for a missing or invalid token and 403 without the role. The
+# bodies match CRUP's and don't say which check failed; the log does.
 module ComplianceApiAuthentication
   extend ActiveSupport::Concern
 
@@ -9,6 +9,11 @@ module ComplianceApiAuthentication
   class MissingConfiguration < StandardError; end
 
   MAX_REASON_LENGTH = 200
+  MESSAGES = {
+    unauthorized: "Unauthorised",
+    forbidden: "Forbidden",
+    service_unavailable: "Access could not be checked"
+  }.freeze
 
   included do
     before_action :authenticate_compliance_token
@@ -46,7 +51,7 @@ module ComplianceApiAuthentication
   rescue EntraId::SigningKeys::FetchError => e
     # Our fault, not the caller's, so tell the script to pause.
     Sentry.capture_exception(e)
-    head :service_unavailable
+    render_compliance_refusal(:service_unavailable)
   end
 
   # The reason can repeat values from the token, such as its kid. to_json
@@ -55,6 +60,10 @@ module ComplianceApiAuthentication
   def refuse_compliance_request(status, reason:, **fields)
     details = {status: Rack::Utils.status_code(status), reason: reason.truncate(MAX_REASON_LENGTH), **fields}
     Rails.logger.info("Compliance API refused a request #{details.to_json}")
-    head status
+    render_compliance_refusal(status)
+  end
+
+  def render_compliance_refusal(status)
+    render json: {message: MESSAGES.fetch(status)}, status:
   end
 end
