@@ -31,16 +31,18 @@ module ComplianceApiAuthentication
     missing = {COMPLIANCE_API_TENANT_ID: tenant_id, COMPLIANCE_API_CLIENT_ID: audience, COMPLIANCE_API_ROLE: role}.select { _2.blank? }.keys
     raise MissingConfiguration, "Compliance API settings missing: #{missing.join(", ")}" if missing.any?
 
-    token, _options = ActionController::HttpAuthentication::Token.token_and_options(request)
-    if token.blank?
+    # Bearer only, as CRUP accepts. The scheme is case-insensitive.
+    token = request.authorization.to_s[/\ABearer (\S+)\z/i, 1]
+    if token.nil?
       reason = request.authorization.present? ? "no Bearer token in Authorization header" : "no Authorization header"
       return refuse_compliance_request(:unauthorized, reason:)
     end
 
     claims = EntraId::AccessToken.decode(token, tenant_id:, audience:)
-    unless Array(claims["roles"]).include?(role)
-      # Checked after the signature, so these are values Entra signed. They
-      # show which app called and what role it was given.
+    # A roles claim that isn't a list is refused, as CRUP does.
+    unless claims["roles"].is_a?(Array) && claims["roles"].include?(role)
+      # These are logged after the signature check, so they're values Entra
+      # signed. They show which app called and what role it was given.
       return refuse_compliance_request(:forbidden, reason: "missing role",
         oid: claims["oid"], azp: claims["azp"], roles: claims["roles"], expectedRole: role)
     end
