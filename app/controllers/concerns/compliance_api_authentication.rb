@@ -8,6 +8,8 @@ module ComplianceApiAuthentication
   # something a retry fixes, so it surfaces as a 500 and goes to Sentry.
   class MissingConfiguration < StandardError; end
 
+  MAX_REASON_LENGTH = 200
+
   included do
     before_action :authenticate_compliance_token
   end
@@ -25,20 +27,34 @@ module ComplianceApiAuthentication
     raise MissingConfiguration, "Compliance API settings missing: #{missing.join(", ")}" if missing.any?
 
     token, _options = ActionController::HttpAuthentication::Token.token_and_options(request)
-    return head :unauthorized if token.blank?
+    if token.blank?
+      reason = request.authorization.present? ? "no Bearer token in Authorization header" : "no Authorization header"
+      return refuse_compliance_request(:unauthorized, reason:)
+    end
 
     claims = EntraId::AccessToken.decode(token, tenant_id:, audience:)
-    return head :forbidden unless Array(claims["roles"]).include?(role)
+    unless Array(claims["roles"]).include?(role)
+      # Checked after the signature, so these are values Entra signed. They
+      # show which app called and what role it was given.
+      return refuse_compliance_request(:forbidden, reason: "missing role",
+        oid: claims["oid"], azp: claims["azp"], roles: claims["roles"], expectedRole: role)
+    end
 
     @compliance_caller_id = claims["oid"]
   rescue JWT::DecodeError => e
-    # The message can repeat values from the token, such as its kid, so control
-    # characters are replaced to stop a caller adding lines to the log.
-    Rails.logger.info("Compliance API rejected a token: #{e.message.gsub(/[[:cntrl:]]/, " ")}")
-    head :unauthorized
+    refuse_compliance_request(:unauthorized, reason: e.message)
   rescue EntraId::SigningKeys::FetchError => e
     # Our fault, not the caller's, so tell the script to pause.
     Sentry.capture_exception(e)
     head :service_unavailable
+  end
+
+  # The reason can repeat values from the token, such as its kid. to_json
+  # escapes control characters, so they can't add lines to the log, and the
+  # cut stops long values making long lines.
+  def refuse_compliance_request(status, reason:, **fields)
+    details = {status: Rack::Utils.status_code(status), reason: reason.truncate(MAX_REASON_LENGTH), **fields}
+    Rails.logger.info("Compliance API refused a request #{details.to_json}")
+    head status
   end
 end

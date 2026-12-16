@@ -14,6 +14,10 @@ RSpec.describe ComplianceApiAuthentication, type: :controller do
     stub_entra_signing_keys
   end
 
+  def refusal_logged(**details)
+    "Compliance API refused a request #{details.to_json}"
+  end
+
   def call_with(token)
     request.headers["Authorization"] = "Bearer #{token}" if token
     get :index
@@ -33,9 +37,11 @@ RSpec.describe ComplianceApiAuthentication, type: :controller do
   end
 
   describe "returns 401" do
-    it "with no token" do
+    it "with no token, and logs that there was no header" do
+      allow(Rails.logger).to receive(:info)
       call_with(nil)
       expect(response).to have_http_status(:unauthorized)
+      expect(Rails.logger).to have_received(:info).with(refusal_logged(status: 401, reason: "no Authorization header"))
     end
 
     it "with a token that isn't a JWT, such as the achievements API secret" do
@@ -43,10 +49,13 @@ RSpec.describe ComplianceApiAuthentication, type: :controller do
       expect(response).to have_http_status(:unauthorized)
     end
 
-    it "with a non-Bearer authorization header" do
+    it "with a non-Bearer authorization header, and logs that without the header's value" do
+      allow(Rails.logger).to receive(:info)
       request.headers["Authorization"] = "Basic #{entra_token}"
       get :index
       expect(response).to have_http_status(:unauthorized)
+      expect(Rails.logger).to have_received(:info)
+        .with(refusal_logged(status: 401, reason: "no Bearer token in Authorization header"))
     end
 
     it "with an expired token" do
@@ -107,7 +116,7 @@ RSpec.describe ComplianceApiAuthentication, type: :controller do
         segments = [header, "{}", "x"].map { JWT::Base64.url_encode(_1) }
         call_with(segments.join("."))
         expect(response).to have_http_status(:unauthorized)
-        expect(Rails.logger).to have_received(:info).with("Compliance API rejected a token: Invalid header")
+        expect(Rails.logger).to have_received(:info).with(refusal_logged(status: 401, reason: "Invalid header"))
         expect(a_request(:get, entra_keys_url)).not_to have_been_made
       end
     end
@@ -116,15 +125,26 @@ RSpec.describe ComplianceApiAuthentication, type: :controller do
       allow(Rails.logger).to receive(:info)
       call_with(entra_token(exp: 1.minute.ago.to_i))
       expect(response.body).to be_empty
-      expect(Rails.logger).to have_received(:info).with("Compliance API rejected a token: Signature has expired")
+      expect(Rails.logger).to have_received(:info).with(refusal_logged(status: 401, reason: "Signature has expired"))
     end
 
     it "without letting values from the token add lines to the log" do
       allow(Rails.logger).to receive(:info)
       call_with(JWT.encode(entra_claims, entra_test_key.signing_key, "RS256", kid: "unknown\nINFO forged line"))
       expect(response).to have_http_status(:unauthorized)
-      expect(Rails.logger).to have_received(:info).with(a_string_including("unknown INFO forged line"))
+      expect(Rails.logger).to have_received(:info).with(a_string_including('unknown\\nINFO forged line'))
       expect(Rails.logger).not_to have_received(:info).with(a_string_including("\n"))
+    end
+
+    it "logging no more than 200 characters of the reason" do
+      prefix = "Compliance API refused a request "
+      lines = []
+      allow(Rails.logger).to receive(:info) { |line| lines << line }
+      call_with(JWT.encode(entra_claims, entra_test_key.signing_key, "RS256", kid: "k" * 500))
+
+      reason = JSON.parse(lines.find { _1.to_s.start_with?(prefix) }.delete_prefix(prefix))["reason"]
+      expect(reason.length).to eq(200)
+      expect(reason).to start_with("Could not find public key for kid kkk").and end_with("...")
     end
   end
 
@@ -133,6 +153,16 @@ RSpec.describe ComplianceApiAuthentication, type: :controller do
       call_with(entra_token(roles: ["Another.Role"]))
       expect(response).to have_http_status(:forbidden)
       expect(response.body).to be_empty
+    end
+
+    it "and logs who called, the roles they had and the role expected" do
+      allow(Rails.logger).to receive(:info)
+      call_with(entra_token(roles: ["Another.Role"]))
+      expect(Rails.logger).to have_received(:info).with(refusal_logged(
+        status: 403, reason: "missing role",
+        oid: EntraIdTokenHelpers::CALLER_ID, azp: EntraIdTokenHelpers::CALLER_APP_ID,
+        roles: ["Another.Role"], expectedRole: EntraIdTokenHelpers::ROLE
+      ))
     end
 
     it "with a valid token with no roles" do
