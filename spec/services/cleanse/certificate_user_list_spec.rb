@@ -31,17 +31,11 @@ RSpec.describe Cleanse::CertificateUserList do
     expect(result.contact_ids).not_to include(user_without_enrolment.stem_achiever_contact_no)
   end
 
-  it "leaves out users who have already been forgotten" do
-    forgotten_user = enrolment_in_state(:enrolled).user
-    forgotten_user.forget!
+  it "leaves out users who have already been anonymised" do
+    anonymised_user = enrolment_in_state(:enrolled).user
+    anonymised_user.anonymise!(reason: :retention_cleanse)
 
-    expect(result.contact_ids).not_to include(forgotten_user.reload.stem_achiever_contact_no)
-  end
-
-  it "includes a user whose forgotten flag is NULL" do
-    enrolled_user.update_column(:forgotten, nil)
-
-    expect(result.contact_ids).to include(enrolled_user.stem_achiever_contact_no)
+    expect(result.contact_ids).not_to include(anonymised_user.stem_achiever_contact_no)
     expect(summary).to include(users_with_certificate_activity: 5)
   end
 

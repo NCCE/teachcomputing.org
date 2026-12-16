@@ -1,8 +1,7 @@
-# D365 contact IDs of users with certificate activity (any programme enrolment),
-# which the cleanse team removes from the anonymise list before each run.
-# Achievements don't count: CPD ones sync from D365 regardless, and community
-# evidence needs an enrolment. Forgotten users are left out because forget!
-# replaces their contact ID with their user id.
+# D365 contact IDs of users with any programme enrolment, which the cleanse
+# team removes from the anonymise list before each run. Achievements don't
+# count: CPD ones sync from D365 regardless, and community evidence needs an
+# enrolment. Anonymised users are left out as they're already cleansed.
 module Cleanse
   class CertificateUserList
     HEADER = "dynamicsId"
@@ -15,8 +14,8 @@ module Cleanse
 
     def self.call(now: Time.current)
       contact_ids = ActiveRecord::Base.while_preventing_writes do
-        User.where(id: UserProgrammeEnrolment.select(:user_id))
-          .where(forgotten: [false, nil]) # NULL means not forgotten
+        User.not_anonymised
+          .where(id: UserProgrammeEnrolment.select(:user_id))
           .order(:stem_achiever_contact_no)
           .pluck(:stem_achiever_contact_no)
       end
