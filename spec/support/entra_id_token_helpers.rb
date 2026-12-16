@@ -10,9 +10,9 @@ module EntraIdTokenHelpers
     @entra_test_key ||= JWT::JWK.new(OpenSSL::PKey::RSA.generate(2048), kid: "test-key")
   end
 
-  def stub_cleanse_jwt_config(tenant_id: TENANT_ID, audience: AUDIENCE, role: ROLE)
+  def stub_compliance_api_config(tenant_id: TENANT_ID, audience: AUDIENCE, role: ROLE)
     allow(Rails.application.config).to receive_messages(
-      cleanse_jwt_tenant_id: tenant_id, cleanse_jwt_audience: audience, cleanse_jwt_role: role
+      compliance_api_tenant_id: tenant_id, compliance_api_client_id: audience, compliance_api_role: role
     )
   end
 
