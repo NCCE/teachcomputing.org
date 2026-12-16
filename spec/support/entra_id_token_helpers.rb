@@ -5,6 +5,7 @@ module EntraIdTokenHelpers
   AUDIENCE = "22222222-2222-2222-2222-222222222222".freeze
   ROLE = "Cleanse.Run".freeze
   CALLER_ID = "33333333-3333-3333-3333-333333333333".freeze
+  CALLER_APP_ID = "44444444-4444-4444-4444-444444444444".freeze
 
   def entra_test_key
     @entra_test_key ||= JWT::JWK.new(OpenSSL::PKey::RSA.generate(2048), kid: "test-key")
@@ -32,6 +33,7 @@ module EntraIdTokenHelpers
       tid: TENANT_ID,
       roles: [ROLE],
       oid: CALLER_ID,
+      azp: CALLER_APP_ID,
       nbf: Time.current.to_i,
       exp: 1.hour.from_now.to_i
     }.merge(overrides).compact
