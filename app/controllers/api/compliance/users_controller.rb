@@ -7,6 +7,10 @@ module Api
     class UsersController < ActionController::API
       include ComplianceApiAuthentication
 
+      # Prepended so it runs before the token check: a disabled API answers
+      # 503 without checking the token or fetching Entra's keys.
+      prepend_before_action :require_compliance_api_enabled
+
       REQUEST_KEYS = %w[runId dynamicsId].freeze
 
       def anonymise
@@ -31,6 +35,12 @@ module Api
       end
 
       private
+
+      def require_compliance_api_enabled
+        return if Rails.application.config.compliance_api_enabled
+
+        render json: {message: "Compliance API is disabled"}, status: :service_unavailable
+      end
 
       # Reads the raw JSON rather than params, which would convert types.
       # Returns nil unless the body has exactly runId and dynamicsId, both

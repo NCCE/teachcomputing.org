@@ -8,6 +8,7 @@ RSpec.describe "POST /api/compliance/users/anonymise" do
   before do
     stub_compliance_api_config
     stub_entra_signing_keys
+    allow(Rails.application.config).to receive(:compliance_api_enabled).and_return(true)
   end
 
   def post_anonymise(body, token: self.token, headers: {})
@@ -218,6 +219,17 @@ RSpec.describe "POST /api/compliance/users/anonymise" do
     it "returns 403 without the cleanse role" do
       post_anonymise({runId: run_id, dynamicsId: user.stem_achiever_contact_no}, token: entra_token(roles: []))
       expect(response).to have_http_status(:forbidden)
+    end
+
+    it "returns 503 before checking the token when the API is disabled" do
+      allow(Rails.application.config).to receive(:compliance_api_enabled).and_return(false)
+
+      post_anonymise({runId: run_id, dynamicsId: user.stem_achiever_contact_no}, token: nil)
+
+      expect(response).to have_http_status(:service_unavailable)
+      expect(response_json).to eq("message" => "Compliance API is disabled")
+      expect(a_request(:get, entra_keys_url)).not_to have_been_made
+      expect(user.reload.anonymised_at).to be_nil
     end
   end
 end
