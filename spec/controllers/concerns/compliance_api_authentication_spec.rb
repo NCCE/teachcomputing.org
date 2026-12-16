@@ -101,6 +101,17 @@ RSpec.describe ComplianceApiAuthentication, type: :controller do
       expect(response).to have_http_status(:unauthorized)
     end
 
+    {"a number" => "123", "an array" => "[]", "null" => "null"}.each do |description, header|
+      it "with a token whose header is #{description}, without fetching keys" do
+        allow(Rails.logger).to receive(:info)
+        segments = [header, "{}", "x"].map { JWT::Base64.url_encode(_1) }
+        call_with(segments.join("."))
+        expect(response).to have_http_status(:unauthorized)
+        expect(Rails.logger).to have_received(:info).with("Compliance API rejected a token: Invalid header")
+        expect(a_request(:get, entra_keys_url)).not_to have_been_made
+      end
+    end
+
     it "without saying which check failed, but logs it" do
       allow(Rails.logger).to receive(:info)
       call_with(entra_token(exp: 1.minute.ago.to_i))
