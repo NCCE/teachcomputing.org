@@ -1,0 +1,223 @@
+require "rails_helper"
+
+RSpec.describe "POST /api/compliance/users/anonymise" do
+  let(:user) { create(:user) }
+  let(:run_id) { "tranche1-2026-12-12-run01" }
+  let(:token) { entra_token }
+
+  before do
+    stub_compliance_api_config
+    stub_entra_signing_keys
+  end
+
+  def post_anonymise(body, token: self.token, headers: {})
+    headers = headers.merge("CONTENT_TYPE" => "application/json")
+    headers["Authorization"] = "Bearer #{token}" if token
+    post "/api/compliance/users/anonymise", params: body.is_a?(String) ? body : body.to_json, headers:
+  end
+
+  def response_json
+    response.parsed_body
+  end
+
+  describe "processing" do
+    it "anonymises a matching user" do
+      post_anonymise({runId: run_id, dynamicsId: user.stem_achiever_contact_no})
+
+      expect(response).to have_http_status(:ok)
+      expect(response_json).to include(
+        "runId" => run_id,
+        "dynamicsId" => user.stem_achiever_contact_no,
+        "tcUserId" => user.id,
+        "status" => "anonymised",
+        "reason" => nil
+      )
+      expect(user.reload).to have_attributes(anonymised_reason: "retention_cleanse", first_name: User::ANONYMISED_MARKER)
+    end
+
+    it "returns exactly the response keys" do
+      post_anonymise({runId: run_id, dynamicsId: user.stem_achiever_contact_no})
+
+      expect(response_json.keys).to contain_exactly(
+        "requestId", "runId", "startedAt", "finishedAt", "dynamicsId", "tcUserId", "status", "reason"
+      )
+    end
+
+    it "returns a UUID request ID and UTC ISO 8601 times" do
+      post_anonymise({runId: run_id, dynamicsId: user.stem_achiever_contact_no})
+
+      utc_iso8601 = /\A\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z\z/
+      expect(response_json["requestId"]).to match(Cleanse::AnonymiseContact::UUID)
+      expect(response_json["startedAt"]).to match(utc_iso8601)
+      expect(response_json["finishedAt"]).to match(utc_iso8601)
+      expect(Time.iso8601(response_json["finishedAt"])).to be >= Time.iso8601(response_json["startedAt"])
+    end
+
+    it "returns already_anonymised and changes nothing on a re-run" do
+      user.anonymise!(reason: :retention_cleanse)
+
+      expect {
+        post_anonymise({runId: run_id, dynamicsId: user.stem_achiever_contact_no})
+      }.not_to(change { user.reload.anonymised_at })
+      expect(response_json["status"]).to eq("already_anonymised")
+    end
+
+    it "matches regardless of case and surrounding spaces, and repeats the ID as sent" do
+      sent = "  #{user.stem_achiever_contact_no.upcase} "
+      post_anonymise({runId: run_id, dynamicsId: sent})
+
+      expect(response_json).to include("status" => "anonymised", "dynamicsId" => sent)
+    end
+
+    it "returns not_found for an unknown contact" do
+      post_anonymise({runId: run_id, dynamicsId: SecureRandom.uuid})
+
+      expect(response_json).to include("status" => "not_found", "tcUserId" => nil)
+    end
+
+    it "returns not_found for an ID that isn't a UUID" do
+      post_anonymise({runId: run_id, dynamicsId: "not-a-uuid"})
+
+      expect(response_json["status"]).to eq("not_found")
+    end
+
+    it "returns error with a fixed reason when anonymising fails" do
+      allow_any_instance_of(User).to receive(:anonymise!)
+        .and_raise(ActiveRecord::StatementInvalid, "PG::Error: value #{user.email}")
+      allow(Sentry).to receive(:capture_message)
+
+      post_anonymise({runId: run_id, dynamicsId: user.stem_achiever_contact_no})
+
+      expect(response_json).to include("status" => "error", "reason" => Cleanse::AnonymiseContact::ERROR_REASON)
+      expect(response.body).not_to include(user.email)
+      expect(Sentry).to have_received(:capture_message)
+        .with("Cleanse anonymise failed: ActiveRecord::StatementInvalid", extra: {tc_user_id: user.id})
+    end
+
+    it "changes nothing when anonymising fails, and anonymises the user on a re-run" do
+      allow_any_instance_of(User).to receive(:anonymise!).and_raise(ActiveRecord::StatementInvalid)
+      allow(Sentry).to receive(:capture_message)
+      post_anonymise({runId: run_id, dynamicsId: user.stem_achiever_contact_no})
+      expect(user.reload.anonymised_at).to be_nil
+
+      allow_any_instance_of(User).to receive(:anonymise!).and_call_original
+      post_anonymise({runId: run_id, dynamicsId: user.stem_achiever_contact_no})
+
+      expect(response_json["status"]).to eq("anonymised")
+      expect(user.reload.anonymised_at).to be_present
+    end
+
+    it "doesn't report not_found or already_anonymised to Sentry" do
+      allow(Sentry).to receive(:capture_message)
+      allow(Sentry).to receive(:capture_exception)
+      user.anonymise!(reason: :retention_cleanse)
+
+      post_anonymise({runId: run_id, dynamicsId: user.stem_achiever_contact_no})
+      post_anonymise({runId: run_id, dynamicsId: SecureRandom.uuid})
+
+      expect(Sentry).not_to have_received(:capture_message)
+      expect(Sentry).not_to have_received(:capture_exception)
+    end
+
+    it "returns error when looking up the contact fails" do
+      allow(User).to receive(:find_by).and_raise(ActiveRecord::ConnectionTimeoutError)
+      allow(Sentry).to receive(:capture_message)
+
+      post_anonymise({runId: run_id, dynamicsId: user.stem_achiever_contact_no})
+
+      expect(response_json).to include("status" => "error", "tcUserId" => nil, "reason" => Cleanse::AnonymiseContact::ERROR_REASON)
+      expect(Sentry).to have_received(:capture_message)
+        .with("Cleanse anonymise failed: ActiveRecord::ConnectionTimeoutError", extra: {tc_user_id: nil})
+    end
+  end
+
+  describe "logging" do
+    let(:logged) { [] }
+
+    before do
+      allow(Rails.logger).to receive(:info).and_wrap_original do |original, *args, &block|
+        logged.concat(args.grep(String))
+        original.call(*args, &block)
+      end
+    end
+
+    def anonymise_log_fields
+      lines = logged.grep(/\ACompliance API anonymise /)
+      expect(lines.size).to eq(1)
+      JSON.parse(lines.first.delete_prefix("Compliance API anonymise "))
+    end
+
+    it "logs one line with the outcome and the caller" do
+      post_anonymise({runId: run_id, dynamicsId: user.stem_achiever_contact_no}, headers: {"CF-Connecting-IP" => "203.0.113.7"})
+
+      expect(anonymise_log_fields).to include(
+        "requestId" => response_json["requestId"],
+        "runId" => run_id,
+        "dynamicsId" => user.stem_achiever_contact_no,
+        "tcUserId" => user.id,
+        "status" => "anonymised",
+        "durationMs" => an_instance_of(Integer),
+        "callerIp" => "203.0.113.7",
+        "callerOid" => EntraIdTokenHelpers::CALLER_ID
+      )
+    end
+
+    it "logs no personal data" do
+      personal_data = [user.first_name, user.last_name, user.email]
+
+      post_anonymise({runId: run_id, dynamicsId: user.stem_achiever_contact_no})
+
+      expect(logged.join("\n")).not_to include(*personal_data)
+    end
+
+    it "logs the error status without the exception message" do
+      allow_any_instance_of(User).to receive(:anonymise!)
+        .and_raise(ActiveRecord::StatementInvalid, "PG::Error: value #{user.email}")
+      allow(Sentry).to receive(:capture_message)
+
+      post_anonymise({runId: run_id, dynamicsId: user.stem_achiever_contact_no})
+
+      expect(anonymise_log_fields["status"]).to eq("error")
+      expect(logged.join("\n")).not_to include(user.email)
+    end
+  end
+
+  describe "refused requests" do
+    it "returns 400 when a key is missing" do
+      post_anonymise({runId: run_id})
+      expect(response).to have_http_status(:bad_request)
+      expect(response_json).to eq("message" => "Invalid request body")
+    end
+
+    it "returns 400 for an extra key" do
+      post_anonymise({runId: run_id, dynamicsId: user.stem_achiever_contact_no, other: "x"})
+      expect(response).to have_http_status(:bad_request)
+    end
+
+    it "returns 400 for a value that isn't a non-empty string" do
+      post_anonymise({runId: 1, dynamicsId: user.stem_achiever_contact_no})
+      expect(response).to have_http_status(:bad_request)
+    end
+
+    it "returns 400 for a body that isn't JSON" do
+      post_anonymise("not json")
+      expect(response).to have_http_status(:bad_request)
+    end
+
+    it "returns 401 without a token" do
+      post_anonymise({runId: run_id, dynamicsId: user.stem_achiever_contact_no}, token: nil)
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    it "returns 401 for the old API secret" do
+      stub_const("ENV", ENV.to_h.merge("USER_ACHIEVEMENTS_API_SECRET" => "old-secret"))
+      post_anonymise({runId: run_id, dynamicsId: user.stem_achiever_contact_no}, token: "old-secret")
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    it "returns 403 without the cleanse role" do
+      post_anonymise({runId: run_id, dynamicsId: user.stem_achiever_contact_no}, token: entra_token(roles: []))
+      expect(response).to have_http_status(:forbidden)
+    end
+  end
+end
