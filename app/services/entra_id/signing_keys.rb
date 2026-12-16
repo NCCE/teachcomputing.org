@@ -38,7 +38,16 @@ module EntraId
       response = Faraday.get("#{AccessToken::AUTHORITY}/#{@tenant_id}/discovery/v2.0/keys") { _1.options.timeout = 5 }
       raise FetchError, "Entra ID signing keys returned HTTP #{response.status}" unless response.success?
 
-      JSON.parse(response.body)
+      body = JSON.parse(response.body)
+      keys = body["keys"] if body.is_a?(Hash)
+      raise FetchError, "Entra ID signing keys response has no keys list" unless keys.is_a?(Array)
+
+      # Tokens must be RS256, and jwt refuses the whole set if any key has a
+      # type it can't load, so keep only the RSA keys.
+      rsa_keys = keys.select { _1.is_a?(Hash) && _1["kty"] == "RSA" }
+      raise FetchError, "Entra ID returned no RSA signing keys" if rsa_keys.empty?
+
+      {"keys" => rsa_keys}
     rescue Faraday::Error, JSON::ParserError => e
       raise FetchError, e.message
     end

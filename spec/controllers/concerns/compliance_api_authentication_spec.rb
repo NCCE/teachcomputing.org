@@ -161,5 +161,14 @@ RSpec.describe ComplianceApiAuthentication, type: :controller do
       expect(response).to have_http_status(:service_unavailable)
       expect(Sentry).to have_received(:capture_exception).with(an_instance_of(EntraId::SigningKeys::FetchError))
     end
+
+    it "when the keys response has no keys" do
+      stub_request(:get, entra_keys_url).to_return(status: 200, body: {keys: []}.to_json)
+      allow(Sentry).to receive(:capture_exception)
+
+      call_with(entra_token)
+
+      expect(response).to have_http_status(:service_unavailable)
+    end
   end
 end
