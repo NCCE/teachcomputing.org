@@ -3,6 +3,6 @@
     <dt class='attribute-label attribute--inline'>Field</dt>
     <dd class='attribute-data attribute-data--reduce-margin attribute--inline'><%= name.humanize %></dd>
     <dt class='attribute-label attribute--inline'>Change</dt>
-    <dd class='attribute-data attribute-data--reduce-margin attribute--inline'><%= Array(value).join(" => ") %></dd>
+    <dd class='attribute-data attribute-data--reduce-margin attribute--inline'><%= field.change_text(value) %></dd>
   </dl>
 <% end %>
