@@ -188,6 +188,13 @@ RSpec.describe User do
       expect(anonymised_fields + kept_fields).to match_array(described_class.column_names)
     end
 
+    it "scrubs or deliberately keeps every audited field" do
+      kept_audited_fields = %w[stem_achiever_contact_no]
+
+      expect(SupportAudit::USER_PERSONAL_FIELDS + kept_audited_fields)
+        .to match_array(described_class.audited_options[:only])
+    end
+
     it "is the only way to set the reason" do
       expect(user).not_to respond_to(:retention_cleanse!, :admin_deleted!)
     end
@@ -280,6 +287,46 @@ RSpec.describe User do
         expect(enrolment.reload.attributes).to eq(enrolment_before)
         expect(achievement.supporting_evidence).to be_attached
       end
+
+      context "with audit history" do
+        let!(:audit) do
+          user.update!(first_name: "Grace")
+          user.audits.last.tap { |audit| audit.update_columns(remote_address: "203.0.113.7", comment: "Name fixed") }
+        end
+
+        it "scrubs the personal data from the user's audits" do
+          user.anonymise!(reason: :retention_cleanse)
+
+          expect(audit.reload).to have_attributes(
+            audited_changes: {"first_name" => [User::ANONYMISED_MARKER, User::ANONYMISED_MARKER]},
+            remote_address: nil,
+            comment: "Name fixed"
+          )
+        end
+
+        it "leaves other users' audits unchanged" do
+          other_user = create(:user)
+          other_user.update!(first_name: "Katherine")
+          other_audit = other_user.audits.last
+
+          expect { user.anonymise!(reason: :retention_cleanse) }.not_to change { other_audit.reload.attributes }
+        end
+
+        it "leaves the user's assessment attempt audits unchanged" do
+          create(:assessment_attempt, user:).destroy!
+          attempt_audit = SupportAudit.find_by!(auditable_type: "AssessmentAttempt", affected_user_id: user.id)
+          attempt_audit.update_columns(remote_address: "198.51.100.1", comment: "Reset tests")
+
+          expect { user.anonymise!(reason: :retention_cleanse) }.not_to change { attempt_audit.reload.attributes }
+        end
+
+        it "leaves the user unanonymised if the scrub fails" do
+          allow(user.audits).to receive(:scrub_user_personal_data!).and_raise(ActiveRecord::StatementInvalid)
+
+          expect { user.anonymise!(reason: :retention_cleanse) }.to raise_error(ActiveRecord::StatementInvalid)
+          expect(user.reload.anonymised_at).to be_nil
+        end
+      end
     end
 
     context "when the user has already been anonymised" do
@@ -290,6 +337,12 @@ RSpec.describe User do
           expect { expect(user.anonymise!(reason: :retention_cleanse)).to be false }
             .not_to change { user.reload.attributes }
         end
+      end
+
+      it "changes no audit rows" do
+        audit = create(:support_audit, auditable: user, audited_changes: {first_name: ["Ada", "Grace"]}, remote_address: "203.0.113.7")
+
+        expect { user.anonymise!(reason: :retention_cleanse) }.not_to change { audit.reload.attributes }
       end
     end
 

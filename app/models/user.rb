@@ -115,25 +115,53 @@ class User < ApplicationRecord
     Achiever::FetchUsersCompletedCoursesFromAchieverJob.perform_later(self)
   end
 
-  # Overwrites the user's personal data in one conditional UPDATE, so it's
-  # atomic and skips validations, callbacks and auditing (no audit row is
-  # written with the real names). Other tables aren't touched. The contact
-  # and organisation numbers are kept so the record can still be matched to
-  # D365.
+  # Overwrites the user's personal data and scrubs it from their audit
+  # history in one transaction, so if the scrub fails the user isn't
+  # anonymised. No other tables are touched. The contact and organisation
+  # numbers are kept so the record can still be matched to D365.
+  #
+  # The overwrite is one conditional UPDATE, so it's atomic and skips
+  # validations, callbacks and auditing (no audit row is written for the
+  # anonymisation itself, with the real names as its old values).
   #
   # reason is one of anonymised_reasons: retention_cleanse for the cleanse
   # run, admin_deleted when someone removes the user by hand.
   #
   # Returns true if this call anonymised the user, and false if the user was
-  # already anonymised (including by an overlapping call). Only the true path
-  # reloads, so after false this object may be stale: call reload before
-  # reading its attributes.
+  # already anonymised (including by an overlapping call), in which case the
+  # audit history isn't scrubbed again. Only the true path reloads, so after
+  # false this object may be stale: call reload before reading its
+  # attributes.
   def anonymise!(reason:)
     raise ArgumentError, "unknown anonymised reason: #{reason.inspect}" unless User.anonymised_reasons.key?(reason.to_s)
 
+    anonymised = User.transaction do
+      next false unless anonymise_record!(reason)
+
+      audits.scrub_user_personal_data!
+      true
+    end
+
+    reload if anonymised
+    anonymised
+  end
+
+  def anonymised?
+    anonymised_at.present?
+  end
+
+  def full_name
+    "#{first_name} #{last_name}"
+  end
+
+  private
+
+  # Returns true if this call anonymised the record, false if it was already
+  # anonymised.
+  def anonymise_record!(reason)
     now = Time.current
 
-    updated = User.where(id:, anonymised_at: nil).update_all(
+    User.where(id:, anonymised_at: nil).update_all(
       first_name: ANONYMISED_MARKER,
       last_name: ANONYMISED_MARKER,
       school_name: ANONYMISED_MARKER,
@@ -149,19 +177,6 @@ class User < ApplicationRecord
       future_learn_organisation_memberships: [],
       anonymised_at: now,
       anonymised_reason: reason.to_s
-    )
-
-    return false if updated.zero?
-
-    reload
-    true
-  end
-
-  def anonymised?
-    anonymised_at.present?
-  end
-
-  def full_name
-    "#{first_name} #{last_name}"
+    ) == 1
   end
 end
