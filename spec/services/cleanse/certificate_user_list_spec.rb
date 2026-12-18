@@ -27,8 +27,70 @@ RSpec.describe Cleanse::CertificateUserList do
     expect(result.contact_ids).to match_array(expected)
   end
 
-  it "leaves out users with no enrolment" do
+  it "leaves out users with no enrolment or other certificate activity" do
     expect(result.contact_ids).not_to include(user_without_enrolment.stem_achiever_contact_no)
+  end
+
+  context "with certificate activity but no enrolment" do
+    def without_enrolment(user)
+      expect(user.user_programme_enrolments).to be_empty
+      user
+    end
+
+    it "includes a user with an assessment attempt" do
+      user = without_enrolment(create(:assessment_attempt).user)
+
+      expect(result.contact_ids).to include(user.stem_achiever_contact_no)
+    end
+
+    it "includes a user with a questionnaire response" do
+      user = without_enrolment(create(:questionnaire_response).user)
+
+      expect(result.contact_ids).to include(user.stem_achiever_contact_no)
+    end
+
+    it "includes a user with an achievement with evidence" do
+      user = without_enrolment(create(:achievement, evidence: ["https://example.com/evidence"]).user)
+
+      expect(result.contact_ids).to include(user.stem_achiever_contact_no)
+    end
+
+    it "includes a user with an achievement with self-verification info" do
+      user = without_enrolment(create(:achievement, self_verification_info: "Ran a coding club").user)
+
+      expect(result.contact_ids).to include(user.stem_achiever_contact_no)
+    end
+
+    it "includes a user with an achievement with uploaded supporting evidence" do
+      user = without_enrolment(create(:achievement, :with_supporting_evidence).user)
+
+      expect(result.contact_ids).to include(user.stem_achiever_contact_no)
+    end
+
+    it "leaves out a user whose achievements have no evidence" do
+      user = without_enrolment(create(:achievement).user)
+      create(:achievement, user:, self_verification_info: "  ")
+
+      expect(result.contact_ids).not_to include(user.stem_achiever_contact_no)
+    end
+
+    it "leaves out an anonymised user" do
+      user = without_enrolment(create(:assessment_attempt).user)
+      create(:questionnaire_response, user:)
+      create(:achievement, user:, evidence: ["https://example.com/evidence"])
+      user.anonymise!(reason: :retention_cleanse)
+
+      expect(result.contact_ids).not_to include(user.stem_achiever_contact_no)
+    end
+  end
+
+  it "lists a user with several kinds of certificate activity once" do
+    create(:assessment_attempt, user: enrolled_user)
+    create(:questionnaire_response, user: enrolled_user)
+    create(:achievement, user: enrolled_user, evidence: ["https://example.com/evidence"])
+
+    expect(result.contact_ids.count(enrolled_user.stem_achiever_contact_no)).to eq(1)
+    expect(summary).to include(users_with_certificate_activity: 5, rows_in_file: 5)
   end
 
   it "leaves out users who have already been anonymised" do
