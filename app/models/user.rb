@@ -115,14 +115,23 @@ class User < ApplicationRecord
     Achiever::FetchUsersCompletedCoursesFromAchieverJob.perform_later(self)
   end
 
-  # Anonymises the user's record and scrubs their audit history in one
-  # transaction, skipping validations and callbacks. Keeps the contact and
-  # organisation numbers.
+  # Overwrites the user's personal data and scrubs it from their audit
+  # history in one transaction, so if the scrub fails the user isn't
+  # anonymised. No other tables are touched. The contact and organisation
+  # numbers are kept so the record can still be matched to D365.
   #
-  # reason is retention_cleanse or admin_deleted.
+  # The overwrite is one conditional UPDATE, so it's atomic and skips
+  # validations, callbacks and auditing (no audit row is written for the
+  # anonymisation itself, with the real names as its old values).
   #
-  # Returns true if this call anonymised the user, false if they were already
-  # anonymised. Reloads the user only when it returns true.
+  # reason is one of anonymised_reasons: retention_cleanse for the cleanse
+  # run, admin_deleted when someone removes the user by hand.
+  #
+  # Returns true if this call anonymised the user, and false if the user was
+  # already anonymised (including by an overlapping call), in which case the
+  # audit history isn't scrubbed again. Only the true path reloads, so after
+  # false this object may be stale: call reload before reading its
+  # attributes.
   def anonymise!(reason:)
     raise ArgumentError, "unknown anonymised reason: #{reason.inspect}" unless User.anonymised_reasons.key?(reason.to_s)
 
