@@ -19,11 +19,14 @@ module Rack
       false
     end
 
-    # One bucket for every caller, well above the cleanse script's normal rate.
-    # Guards against runaway retries; the script backs off using Retry-After.
+    # Well above the cleanse script's normal rate. Guards against runaway
+    # retries; the script backs off using Retry-After. Counted per caller IP,
+    # because this runs before the token check: with one shared count, anyone
+    # could use it up and stall a run. cloudflare-rails trusts Cloudflare's
+    # IPs as proxies, so request.ip is the caller's, not Cloudflare's.
     COMPLIANCE_API_LIMIT = 300
     throttle("compliance api", limit: COMPLIANCE_API_LIMIT, period: 1.minute) do |request|
-      "all" if request.path.start_with?("/api/compliance/")
+      request.ip if request.path.start_with?("/api/compliance/")
     end
     self.throttled_response_retry_after_header = true
   end

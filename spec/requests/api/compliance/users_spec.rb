@@ -260,6 +260,8 @@ RSpec.describe "POST /api/compliance/users/anonymise" do
   end
 
   describe "throttle" do
+    let(:caller_ip) { {"REMOTE_ADDR" => "203.0.113.1"} }
+
     around do |example|
       store = Rack::Attack.cache.store
       Rack::Attack.cache.store = ActiveSupport::Cache::MemoryStore.new
@@ -275,12 +277,27 @@ RSpec.describe "POST /api/compliance/users/anonymise" do
       allow(Rails.application.config).to receive(:compliance_api_enabled).and_return(false)
 
       freeze_time do
-        Rack::Attack::COMPLIANCE_API_LIMIT.times { post_anonymise({}, token: nil) }
+        Rack::Attack::COMPLIANCE_API_LIMIT.times { post_anonymise({}, token: nil, headers: caller_ip) }
         expect(response).to have_http_status(:service_unavailable)
 
-        post_anonymise({}, token: nil)
+        post_anonymise({}, token: nil, headers: caller_ip)
         expect(response).to have_http_status(:too_many_requests)
         expect(response.headers["Retry-After"]).to be_present
+      end
+    end
+
+    it "counts each caller separately, even through the same Cloudflare IP" do
+      allow(Rails.application.config).to receive(:compliance_api_enabled).and_return(false)
+      allow(CloudflareRails::Importer).to receive(:cloudflare_ips).and_return([IPAddr.new("198.51.100.0/24")])
+      # As on Heroku: the router's address, then the caller and Cloudflare.
+      via_cloudflare = ->(ip) { {"REMOTE_ADDR" => "10.0.0.1", "X-Forwarded-For" => "#{ip}, 198.51.100.7"} }
+
+      freeze_time do
+        (Rack::Attack::COMPLIANCE_API_LIMIT + 1).times { post_anonymise({}, token: nil, headers: via_cloudflare.call("203.0.113.1")) }
+        expect(response).to have_http_status(:too_many_requests)
+
+        post_anonymise({}, token: nil, headers: via_cloudflare.call("203.0.113.2"))
+        expect(response).to have_http_status(:service_unavailable)
       end
     end
   end
