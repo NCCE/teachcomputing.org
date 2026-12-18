@@ -5,20 +5,18 @@
 </header>
 
 <section class="main-content__body">
-
-  <h1>User Activity Report</h1>
+  <h2>User Activity Report</h2>
   <ul>
     <% @programmes.each do |programme| %>
       <li><%= link_to programme.title, by_programme_admin_reports_path(programme_id: programme.id) %></li>
     <% end %>
   </ul>
+</section>
 
-  <br/>
-
-  <h1>Cleanse</h1>
+<section class="main-content__body">
+  <h2>Cleanse</h2>
   <p>
     D365 contact IDs of users with certificate activity, to protect them from the scheduled cleanse.
   </p>
   <%= button_to "Download cleanse exclusion list", cleanse_exclusions_admin_reports_path, class: "button" %>
-
 </section>
