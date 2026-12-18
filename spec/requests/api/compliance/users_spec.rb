@@ -157,10 +157,30 @@ RSpec.describe "POST /api/compliance/users/anonymise" do
         "dynamicsId" => user.stem_achiever_contact_no,
         "tcUserId" => user.id,
         "status" => "anonymised",
+        "startedAt" => response_json["startedAt"],
+        "finishedAt" => response_json["finishedAt"],
         "durationMs" => an_instance_of(Integer),
         "callerIp" => "203.0.113.7",
         "callerOid" => EntraIdTokenHelpers::CALLER_ID
       )
+    end
+
+    {
+      "isn't JSON" => ["not json", "body isn't valid JSON, or has a duplicated key"],
+      "has a duplicated key" => [%({"runId":"r","dynamicsId":"a","dynamicsId":"b"}), "body isn't valid JSON, or has a duplicated key"],
+      "isn't an object" => ["[]", "body isn't a JSON object"],
+      "has an extra key" => [{runId: "r", dynamicsId: "a", other: "b"}, "keys aren't exactly runId and dynamicsId"],
+      "has an empty value" => [{runId: "r", dynamicsId: ""}, "values aren't all non-empty strings"]
+    }.each do |description, (body, reason)|
+      it "logs why it refused a body that #{description}, without the body" do
+        post_anonymise(body)
+
+        expect(response).to have_http_status(:bad_request)
+        expect(logged).to include(
+          "Compliance API refused a request #{{status: 400, reason:, oid: EntraIdTokenHelpers::CALLER_ID}.to_json}"
+        )
+        expect(logged.grep(/refused/).join).not_to include('"r"', '"a"', "not json")
+      end
     end
 
     it "logs no personal data" do

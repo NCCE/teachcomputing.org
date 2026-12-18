@@ -15,8 +15,8 @@ module Api
 
       def anonymise
         started_at = Time.current
-        body = parse_body
-        return render json: {message: "Invalid request body"}, status: :bad_request unless body
+        body, refusal = parse_body
+        return refuse_compliance_request(:bad_request, reason: refusal, oid: compliance_caller_id) if refusal
 
         result = Cleanse::AnonymiseContact.call(body["dynamicsId"])
         finished_at = Time.current
@@ -43,24 +43,27 @@ module Api
       end
 
       # Reads the raw JSON rather than params, which would convert types.
-      # Returns nil unless the body has exactly runId and dynamicsId, both
-      # non-empty strings. A duplicated key is refused, as JSON.parse would
+      # Returns [body, nil] if the body has exactly runId and dynamicsId, both
+      # non-empty strings, and otherwise [nil, reason], where the reason is
+      # fixed text for the log: never the body, or JSON's error message,
+      # which quotes it. A duplicated key is refused, as JSON.parse would
       # otherwise keep only its last value.
       def parse_body
         body = JSON.parse(request.raw_post, allow_duplicate_key: false)
-        return unless body.is_a?(Hash) && body.keys.sort == REQUEST_KEYS.sort
-        return unless body.values.all? { _1.is_a?(String) && !_1.empty? }
+        return [nil, "body isn't a JSON object"] unless body.is_a?(Hash)
+        return [nil, "keys aren't exactly runId and dynamicsId"] unless body.keys.sort == REQUEST_KEYS.sort
+        return [nil, "values aren't all non-empty strings"] unless body.values.all? { _1.is_a?(String) && !_1.empty? }
 
-        body
+        [body, nil]
       rescue JSON::ParserError
-        nil
+        [nil, "body isn't valid JSON, or has a duplicated key"]
       end
 
       # One line per call, with no personal data. The caller IP comes from
       # Cloudflare's CF-Connecting-IP header.
       # to_json escapes control characters, so caller values can't add lines.
       def log(response_body, duration_ms:)
-        fields = response_body.slice(:requestId, :runId, :dynamicsId, :tcUserId, :status).merge(
+        fields = response_body.slice(:requestId, :runId, :dynamicsId, :tcUserId, :status, :startedAt, :finishedAt).merge(
           durationMs: duration_ms,
           callerIp: request.headers["CF-Connecting-IP"],
           callerOid: compliance_caller_id
