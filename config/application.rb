@@ -60,6 +60,8 @@ module TeachComputing
     config.compliance_api_tenant_id = ENV["COMPLIANCE_API_TENANT_ID"]
     config.compliance_api_client_id = ENV["COMPLIANCE_API_CLIENT_ID"] # the audience tokens must be issued for
     config.compliance_api_role = ENV["COMPLIANCE_API_ROLE"]
+    # Turns the compliance API on. Unless this is "true", every request gets a 503.
+    config.compliance_api_enabled = ENV["COMPLIANCE_API_ENABLED"] == "true"
 
     # default is true
     config.secure_cookies = ENV["SECURE_COOKIES"] != "off"

@@ -50,6 +50,9 @@ Rails.application.routes.draw do
   end
 
   namespace :api do
+    namespace :compliance do
+      post "/users/anonymise", to: "users#anonymise"
+    end
     delete "/cache", to: "cache#destroy"
     get "/users", to: "users#show"
     resources :users, only: %i[] do
