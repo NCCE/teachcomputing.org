@@ -44,9 +44,10 @@ module Api
 
       # Reads the raw JSON rather than params, which would convert types.
       # Returns nil unless the body has exactly runId and dynamicsId, both
-      # non-empty strings.
+      # non-empty strings. A duplicated key is refused, as JSON.parse would
+      # otherwise keep only its last value.
       def parse_body
-        body = JSON.parse(request.raw_post)
+        body = JSON.parse(request.raw_post, allow_duplicate_key: false)
         return unless body.is_a?(Hash) && body.keys.sort == REQUEST_KEYS.sort
         return unless body.values.all? { _1.is_a?(String) && !_1.empty? }
 

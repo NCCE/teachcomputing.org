@@ -200,6 +200,12 @@ RSpec.describe "POST /api/compliance/users/anonymise" do
       expect(response).to have_http_status(:bad_request)
     end
 
+    it "returns 400 and changes nothing for a duplicated key" do
+      post_anonymise(%({"runId":"#{run_id}","dynamicsId":"#{SecureRandom.uuid}","dynamicsId":"#{user.stem_achiever_contact_no}"}))
+      expect(response).to have_http_status(:bad_request)
+      expect(user.reload.anonymised_at).to be_nil
+    end
+
     it "returns 400 for a body that isn't JSON" do
       post_anonymise("not json")
       expect(response).to have_http_status(:bad_request)
