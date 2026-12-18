@@ -6,7 +6,10 @@ module Cleanse
     Result = Data.define(:status, :user_id, :reason)
 
     # Fixed, so no database message (which can hold personal data) reaches
-    # the caller.
+    # the caller. "Nothing changed" holds because anonymise! writes in one
+    # statement or transaction, with one exception: if its reload fails after
+    # the write, the user was anonymised but the call still returns error. A
+    # re-run then returns already_anonymised, so the script recovers.
     ERROR_REASON = "database error; nothing changed".freeze
     UUID = /\A\h{8}-\h{4}-\h{4}-\h{4}-\h{12}\z/
 
