@@ -268,16 +268,20 @@ RSpec.describe "POST /api/compliance/users/anonymise" do
       Rack::Attack.cache.store = store
     end
 
+    # rack-attack counts in fixed one-minute windows, so time is frozen to keep
+    # every request in the same window.
     it "returns 429 with Retry-After over the limit" do
       # Disabled, so each request stops at the enabled check and is cheap.
       allow(Rails.application.config).to receive(:compliance_api_enabled).and_return(false)
 
-      Rack::Attack::COMPLIANCE_API_LIMIT.times { post_anonymise({}, token: nil) }
-      expect(response).to have_http_status(:service_unavailable)
+      freeze_time do
+        Rack::Attack::COMPLIANCE_API_LIMIT.times { post_anonymise({}, token: nil) }
+        expect(response).to have_http_status(:service_unavailable)
 
-      post_anonymise({}, token: nil)
-      expect(response).to have_http_status(:too_many_requests)
-      expect(response.headers["Retry-After"]).to be_present
+        post_anonymise({}, token: nil)
+        expect(response).to have_http_status(:too_many_requests)
+        expect(response.headers["Retry-After"]).to be_present
+      end
     end
   end
 end
