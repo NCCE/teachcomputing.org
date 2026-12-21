@@ -14,9 +14,6 @@ class User < ApplicationRecord
     admin_deleted: "admin_deleted"
   }, instance_methods: false, scopes: false
 
-  # Dropped in a follow-up migration once nothing reads it.
-  self.ignored_columns += ["forgotten"]
-
   scope :not_anonymised, -> { where(anonymised_at: nil) }
 
   validates :first_name, presence: true

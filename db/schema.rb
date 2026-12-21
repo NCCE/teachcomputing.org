@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_17_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -470,7 +470,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_120000) do
     t.string "encrypted_stem_credentials_refresh_token"
     t.string "encrypted_stem_credentials_refresh_token_iv"
     t.string "first_name"
-    t.boolean "forgotten", default: false
     t.text "future_learn_organisation_memberships", default: [], array: true
     t.string "last_name"
     t.datetime "last_sign_in_at", precision: nil
