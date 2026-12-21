@@ -10,6 +10,7 @@ module ComplianceApiAuthentication
 
   MAX_REASON_LENGTH = 200
   MESSAGES = {
+    bad_request: "Invalid request body", # for controllers refusing a body
     unauthorized: "Unauthorised",
     forbidden: "Forbidden",
     service_unavailable: "Access could not be checked"
