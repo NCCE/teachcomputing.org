@@ -16,7 +16,7 @@ services:
     volumes:
       - pg-data:/var/lib/postgresql/data
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     environment:
       - POSTGRES_HOST_AUTH_METHOD
       - POSTGRES_USER=postgres
@@ -27,7 +27,7 @@ services:
     image: "redis:alpine"
     command: redis-server --requirepass $REDIS_HOST_PASSWORD
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     restart: unless-stopped
     env_file:
       - ${ENV_FILE:-.env.defaults}
@@ -44,8 +44,9 @@ services:
       - ssh:/root/.ssh
       - bash_history:/root/.bash_history
     ports:
-      - "1234:1234"
-      - "1235:1235"
+      - "127.0.0.1:1234:1234"
+      - "127.0.0.1:1235:1235"
+      - "127.0.0.1:1236:1236"
       - "3000:3000"
       - "3035:3035"
     depends_on:
@@ -56,7 +57,7 @@ services:
       - RAILS_DEV_DB_PASS=password
       - WEBPACKER_DEV_SERVER_HOST=web
     stdin_open: true
-    tty: true # Allow interactive byebug sessions
+    tty: true # Allow interactive debugger sessions
     restart: unless-stopped
     healthcheck:
       test: [ "CMD", "curl", "-f", "http://localhost:3000/healthcheck" ]

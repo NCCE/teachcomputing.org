@@ -5,7 +5,7 @@ set -e
 HOST=0.0.0.0
 PORT=3000
 DEBUG_PORT=1234
-DISPATCHER_PORT=26162
+SIDEKIQ_DEBUG_PORT=1236
 
 PID="tmp/pids/server.pid"
 if [ -f $PID ]; then
@@ -22,10 +22,10 @@ bundle exec rake db:prepare
 echo "- Installing node packages with yarn:"
 yarn install
 
-echo "- Starting rails (with debugging enabled):"
+echo "- Starting rails and sidekiq (with debugging enabled):"
 (trap 'kill 0' SIGINT;
-  bundle exec rdebug-ide --skip_wait_for_start -h $HOST -p $DEBUG_PORT --dispatcher-port $DISPATCHER_PORT -- ./bin/rails s -b $HOST -p $PORT &
-  bundle exec sidekiq > ./log/sidekiq.log &
+  bundle exec rdbg --open --nonstop --host $HOST --port $DEBUG_PORT --command -- ./bin/rails s -b $HOST -p $PORT &
+  bundle exec rdbg --open --nonstop --host $HOST --port $SIDEKIQ_DEBUG_PORT --command -- sidekiq > ./log/sidekiq.log &
   ./scripts/webpack-docker-entrypoint.sh > ./log/webpack.log
 )
 # ./bin/rails s -b $HOST -p $PORT

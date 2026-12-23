@@ -1,7 +1,7 @@
 source "https://rubygems.org"
 git_source(:github) { |repo| "https://github.com/#{repo}.git" }
 
-ruby "3.3.11"
+ruby "3.4.13"
 
 gem "activestorage-validator"
 gem "administrate"
@@ -10,7 +10,7 @@ gem "administrate-field-jsonb"
 gem "attr_encrypted"
 gem "audited"
 gem "aws-sdk-s3", require: false
-gem "bootsnap", ">= 1.5.1", require: false
+gem "bootsnap", ">= 1.24.4", require: false
 gem "cloudflare-rails"
 gem "combine_pdf", ">= 1.0.18"
 gem "connection_pool", "~> 2.4"
@@ -65,18 +65,15 @@ gem "wicked"
 gem "graphql"
 group :development, :test do
   gem "brakeman"
-  # Call 'byebug' anywhere in the code to stop execution and get a debugger console
-  gem "byebug"
-  gem "debase"
+  # Call 'debugger' anywhere in the code to stop execution and get a debugger console
+  gem "debug", require: "debug/prelude"
   gem "dotenv-rails"
   gem "interception"
   gem "parallel_tests"
   gem "pry"
-  gem "pry-byebug", "~> 3.11.0"
   gem "pry-rails"
   gem "pry-rescue"
   gem "rails-erd"
-  gem "ruby-debug-ide"
 end
 
 # For component previews
@@ -101,6 +98,8 @@ group :development do
   gem "bullet"
   gem "standard"
   gem "standard-rails"
+  # Newer versions crash Rails/UnusedIgnoredColumns in rubocop-rails 2.20. Remove when standard is upgraded.
+  gem "rubocop-ast", "~> 1.36.2", require: false
 end
 
 group :test do

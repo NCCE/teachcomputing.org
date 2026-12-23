@@ -37,6 +37,7 @@
         "mikestead.dotenv",
         "wingrunr21.vscode-ruby",
         "fooo.ruby-spec-runner",
+        "KoichiSasada.vscode-rdbg",
         "shanehofstetter.rails-i18n",
         "ms-vscode.remote-repositories",
         "github.remotehub",
@@ -51,7 +52,7 @@
         "ruby.lint": {
           "rubocop": true
         },
-        "ruby-spec-runner.rspecCommand": "bundle exec rdebug-ide --skip_wait_for_start --host 0.0.0.0 --port 1235 -- bin/rspec"
+        "ruby-spec-runner.rspecCommand": "bundle exec rspec"
       }
     }
   },
