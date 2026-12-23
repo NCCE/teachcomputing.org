@@ -148,7 +148,6 @@ GEM
     bullet (8.1.3)
       activesupport (>= 3.0.0)
       uniform_notifier (~> 1.11)
-    byebug (12.0.0)
     capybara (3.40.0)
       addressable
       matrix
@@ -179,9 +178,9 @@ GEM
     csv (3.3.2)
     dalli (3.2.5)
     date (3.5.1)
-    debase (0.2.8)
-      debase-ruby_core_source (>= 3.3.6)
-    debase-ruby_core_source (3.4.1)
+    debug (1.13.3)
+      irb (~> 1.17)
+      reline (>= 0.3.8)
     debug_inspector (1.2.0)
     descendants_tracker (0.0.4)
       thread_safe (~> 0.3, >= 0.3.1)
@@ -437,9 +436,6 @@ GEM
     pry (0.14.2)
       coderay (~> 1.1)
       method_source (~> 1.0)
-    pry-byebug (3.11.0)
-      byebug (~> 12.0)
-      pry (>= 0.13, < 0.16)
     pry-rails (0.3.11)
       pry (>= 0.13.0)
     pry-rescue (1.6.0)
@@ -584,8 +580,6 @@ GEM
       activesupport (>= 4.2.0)
       rack (>= 1.1)
       rubocop (>= 1.33.0, < 2.0)
-    ruby-debug-ide (0.7.3)
-      rake (>= 0.8.1)
     ruby-graphviz (1.2.5)
       rexml
     ruby-progressbar (1.13.0)
@@ -761,14 +755,13 @@ DEPENDENCIES
   bootsnap (>= 1.5.1)
   brakeman
   bullet
-  byebug
   capybara
   climate_control
   cloudflare-rails
   combine_pdf (>= 1.0.18)
   connection_pool (~> 2.4)
   dalli
-  debase
+  debug
   dotenv-rails
   enumerize
   erb_lint
@@ -805,7 +798,6 @@ DEPENDENCIES
   pg_search
   prawn
   pry
-  pry-byebug (~> 3.11.0)
   pry-rails
   pry-rescue
   puma
@@ -821,7 +813,6 @@ DEPENDENCIES
   rspec-mocks
   rspec-rails
   rspec_junit_formatter
-  ruby-debug-ide
   sassc-rails
   scout_apm
   selenium-webdriver (~> 4.35.0)

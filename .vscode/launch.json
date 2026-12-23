@@ -11,23 +11,17 @@
     },
     {
       "name": "Rails Debug",
-      "type": "Ruby",
+      "type": "rdbg",
       "request": "attach",
-      "cwd": "${workspaceRoot}",
-      "remoteWorkspaceRoot": "/app",
-      "remoteHost": "0.0.0.0",
-      "remotePort": "1234",
-      "showDebuggerOutput": true
+      "debugPort": "localhost:1234",
+      "localfsMap": "/app:${workspaceFolder}"
     },
     {
       "name": "RSpec Debug",
-      "type": "Ruby",
+      "type": "rdbg",
       "request": "attach",
-      "cwd": "${workspaceRoot}",
-      "remoteWorkspaceRoot": "/app",
-      "remoteHost": "0.0.0.0",
-      "remotePort": "1235",
-      "showDebuggerOutput": true
+      "debugPort": "localhost:1235",
+      "localfsMap": "/app:${workspaceFolder}"
     }
   ]
 }

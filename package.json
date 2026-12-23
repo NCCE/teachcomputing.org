@@ -70,7 +70,7 @@
     "console": "yarn run web rails c",
     "shell": "yarn run web sh",
     "test": "yarn run exec rspec",
-    "test-debug": "docker-compose exec web rdebug-ide --host 0.0.0.0 --port 1235 ./bin/rspec",
+    "test-debug": "docker-compose exec web bundle exec rdbg --open --host 0.0.0.0 --port 1235 --command -- ./bin/rspec",
     "guard": "yarn run bundle exec guard",
     "attach": "docker exec -it teachcomputingorg-web-1",
     "purge-error-css": "yarn purgecss -con public/error-pages/application-error.html -css public/error-pages/errors.css -o public/error-pages/errors.css"

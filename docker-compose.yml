@@ -56,7 +56,7 @@ services:
       - RAILS_DEV_DB_PASS=password
       - WEBPACKER_DEV_SERVER_HOST=web
     stdin_open: true
-    tty: true # Allow interactive byebug sessions
+    tty: true # Allow interactive debugger sessions
     restart: unless-stopped
     healthcheck:
       test: [ "CMD", "curl", "-f", "http://localhost:3000/healthcheck" ]

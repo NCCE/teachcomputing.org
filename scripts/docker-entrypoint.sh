@@ -5,7 +5,6 @@ set -e
 HOST=0.0.0.0
 PORT=3000
 DEBUG_PORT=1234
-DISPATCHER_PORT=26162
 
 PID="tmp/pids/server.pid"
 if [ -f $PID ]; then
@@ -24,7 +23,7 @@ yarn install
 
 echo "- Starting rails (with debugging enabled):"
 (trap 'kill 0' SIGINT;
-  bundle exec rdebug-ide --skip_wait_for_start -h $HOST -p $DEBUG_PORT --dispatcher-port $DISPATCHER_PORT -- ./bin/rails s -b $HOST -p $PORT &
+  bundle exec rdbg --open --nonstop --host $HOST --port $DEBUG_PORT --command -- ./bin/rails s -b $HOST -p $PORT &
   bundle exec sidekiq > ./log/sidekiq.log &
   ./scripts/webpack-docker-entrypoint.sh > ./log/webpack.log
 )

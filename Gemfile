@@ -65,18 +65,15 @@ gem "wicked"
 gem "graphql"
 group :development, :test do
   gem "brakeman"
-  # Call 'byebug' anywhere in the code to stop execution and get a debugger console
-  gem "byebug"
-  gem "debase"
+  # Call 'debugger' anywhere in the code to stop execution and get a debugger console
+  gem "debug", require: "debug/prelude"
   gem "dotenv-rails"
   gem "interception"
   gem "parallel_tests"
   gem "pry"
-  gem "pry-byebug", "~> 3.11.0"
   gem "pry-rails"
   gem "pry-rescue"
   gem "rails-erd"
-  gem "ruby-debug-ide"
 end
 
 # For component previews
