@@ -213,11 +213,13 @@ Run `brakeman -I config/brakeman.ignore .` in the project root and follow the on
 
 ### Debugging
 
-The Rails server runs under Ruby's [`debug`](https://github.com/ruby/debug) gem (`rdbg`), which waits for connections by default on port `1234`. There is a `launch.json` in the repo and if you're using vscode with the [VSCode rdbg Ruby Debugger](https://marketplace.visualstudio.com/items?itemName=KoichiSasada.vscode-rdbg) extension it should be as easy as going to the 'Run' view, selecting 'Rails Debug' and clicking the green Run button. You can also attach from a terminal with `bundle exec rdbg --attach 1234`. It's important to note that if you attempt to restart or stop the debug process, this will effectively kill the container, and a `docker compose up -d` will be necessary to continue - however this is rarely necessary in general use since you'll be debugging individual requests.
+The Rails server runs under Ruby's [`debug`](https://github.com/ruby/debug) gem (`rdbg`), which waits for connections by default on port `1234`. There is a `launch.json` in the repo and if you're using vscode with the [VSCode rdbg Ruby Debugger](https://marketplace.visualstudio.com/items?itemName=KoichiSasada.vscode-rdbg) extension it should be as easy as going to the 'Run' view, selecting 'Rails Debug' and clicking the green Run button. You can also attach from a terminal with `bundle exec rdbg --attach 1234`. If you stop the Rails process from the debugger, the container keeps running without it, so you'll need to run `docker compose restart web` to continue - however this is rarely necessary in general use since you'll be debugging individual requests.
+
+Background jobs run in Sidekiq, which is a separate process with its own debugger on port `1236`. To debug a job, use the 'Sidekiq Debug' launch configuration, or `bundle exec rdbg --attach 1236` from a terminal.
 
 Calling `yarn run test-debug <path to spec>` will start an rspec debug session, this session will wait for a connection on `127.0.0.1:1235`. Add any breakpoints required, then for VSCode there is a launch configuration in `launch.json` called 'RSpec Debug', starting this will glom onto the previously started debug session.
 
-To debug from a terminal instead, add `debugger` where you want to stop, attach with `docker compose exec web bundle exec rdbg --attach 1234`, then trigger your request. Use `continue` to resume the request and `quit` to leave the session, which keeps the server running. `kill` ends the Rails server, so you'll need to run `docker compose up -d` again.
+To debug from a terminal instead, add `debugger` where you want to stop, attach with `docker compose exec web bundle exec rdbg --attach 1234`, then trigger your request. Use `continue` to resume the request and `quit` to leave the session, which keeps the server running. `kill` ends the Rails server, so you'll need to run `docker compose restart web` to start it again.
 
 Set `OAUTH_DEBUG=true` in your `.env` file for more useful OAUTH logging.
 

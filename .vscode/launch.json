@@ -17,6 +17,13 @@
       "localfsMap": "/app:${workspaceFolder}"
     },
     {
+      "name": "Sidekiq Debug",
+      "type": "rdbg",
+      "request": "attach",
+      "debugPort": "localhost:1236",
+      "localfsMap": "/app:${workspaceFolder}"
+    },
+    {
       "name": "RSpec Debug",
       "type": "rdbg",
       "request": "attach",
